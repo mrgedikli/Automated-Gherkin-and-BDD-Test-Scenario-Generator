@@ -93,6 +93,23 @@ class SentenceHandlingCliTest {
     }
 
     @Test
+    void quotedResponseTextKeepsItsWhitespaceAndAdjacentPunctuation() throws IOException {
+        assertEquals(0, preview("""
+                When the user pays, the system shall automatically display ("Out  of stock").
+                """));
+        assertContains("Then the system automatically displays (\"Out  of stock\")\n");
+    }
+
+    @Test
+    void negativeScenarioKeepsQuotedResponseTextIntact() throws IOException {
+        assertEquals(0, preview("""
+                When the user pays, the system shall never display "Do  not retry".
+                """, "--negative"));
+        assertContains("Then the system never displays \"Do  not retry\"\n");
+        assertContains("Then the system displays \"Do  not retry\"\n");
+    }
+
+    @Test
     void sentenceInCapitalsDoesNotGetMixedCase() throws IOException {
         assertEquals(0, preview("WHEN THE USER CLICKS HELP, THE SYSTEM SHALL OPEN THE HELP PAGE.\n"));
         assertContains("When the user clicks help");

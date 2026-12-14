@@ -15,11 +15,14 @@ final class ResponsePhraser {
     private static final Pattern TIME_LIMIT = Pattern.compile(
             "(?i)^(within\\s+\\S+\\s+(?:milliseconds?|seconds?|minutes?|hours?|days?))\\s+(.+)$");
 
+    // Keep quoted response text and any immediately adjacent punctuation in one token.
+    private static final Pattern RESPONSE_TOKEN = Pattern.compile("(?:\"[^\"]*\"|[^\\s\"])+");
+
     private ResponsePhraser() {}
 
     static String negate(String subject, String response) {
         response = verbFirst(response);
-        List<String> words = Arrays.asList(response.split("\\s+"));
+        List<String> words = responseWords(response);
         if (words.get(0).equalsIgnoreCase("not") && words.size() > 1) {
             return toPresentTense(subject, join(words.subList(1, words.size())));
         }
@@ -36,7 +39,7 @@ final class ResponsePhraser {
 
     static String toPresentTense(String subject, String response) {
         response = verbFirst(response);
-        List<String> words = Arrays.asList(response.split("\\s+"));
+        List<String> words = responseWords(response);
         boolean negated = words.get(0).equalsIgnoreCase("not") && words.size() > 1;
         if (negated) words = words.subList(1, words.size());
         int index = verbIndex(words);
@@ -55,6 +58,10 @@ final class ResponsePhraser {
     /** "within 2 seconds send an email" is read as "send an email within 2 seconds". */
     private static String verbFirst(String response) {
         return TIME_LIMIT.matcher(response).replaceFirst("$2 $1");
+    }
+
+    private static List<String> responseWords(String response) {
+        return RESPONSE_TOKEN.matcher(response).results().map(match -> match.group()).toList();
     }
 
     private static int verbIndex(List<String> words) {
