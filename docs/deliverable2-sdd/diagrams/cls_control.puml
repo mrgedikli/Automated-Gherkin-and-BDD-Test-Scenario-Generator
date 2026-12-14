@@ -1,0 +1,58 @@
+@startuml
+!include skin.iuml
+hide circle
+skinparam nodesep 30
+skinparam ranksep 40
+class GenerationControl <<control>> {
+  + load(session) : RequirementsFile
+  + generate(session, file) : GenerationResult
+}
+class ExportControl <<control>> {
+  + export(features, format, directory) : ExportResult
+}
+interface NormalizationDialog <<interface>> {
+  + confirmThirdPartyUse() : boolean
+  + acceptNormalization(original, normalized) : boolean
+}
+interface UserInteraction <<interface>> {
+  + confirmOverwrite(path) : boolean
+}
+NormalizationDialog <|-- UserInteraction
+class ConfigurationLoader {
+  + load(path) : LlmSettings
+}
+class GenerationResult {
+  features : List<Feature>
+  report : ErrorReport
+}
+class Summary {
+  read
+  valid
+  invalid
+  normalized
+  scenarios
+}
+class ExportResult {
+  written : List<OutputFile>
+  skipped : List<Path>
+  failure : String [0..1]
+}
+class GenerationSession <<entity>> {
+  inputFile : Path
+  inputFormat : InputFormat [0..1]
+  outputFormat : OutputFormat
+  llmNormalizationEnabled : boolean
+  negativeScenariosEnabled : boolean
+  boundaryScenariosEnabled : boolean
+  startedAt : Instant
+  state : SessionState
+  + moveTo(target : SessionState)
+}
+GenerationControl ..> GenerationResult : creates
+GenerationResult *-- Summary
+ExportControl ..> ExportResult : creates
+GenerationControl --> GenerationSession
+ExportControl --> UserInteraction
+GenerationControl ..> ConfigurationLoader
+Summary -[hidden]down- ExportControl
+@enduml

@@ -1,0 +1,33 @@
+@startuml
+!include skin.iuml
+skinparam nodesep 40
+skinparam ranksep 60
+node "<<device>>\nDeveloper workstation" as WS {
+  node "<<executionEnvironment>>\nJava 17+ virtual machine" as JVM {
+    artifact "<<artifact>>\ngherkingen.jar" as JAR {
+      component "cli, gui, control" as C1
+      component "input, generation,\noutput, model" as C2
+      component "llm" as C3
+    }
+  }
+  node "<<device>>\nLocal file system" as FS {
+    artifact "requirements\n.txt / .md" as F1
+    artifact "feature files\n.feature / .md / .json" as F2
+    artifact "error report" as F3
+    artifact "gherkingen.properties,\nconsent marker" as F4
+  }
+}
+node "<<device>>\nCI runner (optional)" as CI {
+  artifact "<<artifact>>\ngherkingen.jar" as JAR2
+  artifact "Cucumber suite" as CUC
+}
+node "<<device>>\nLLM provider server" as SRV {
+  component "LLM Service" as LLMS
+}
+C1 --> C2
+C2 --> C3
+JVM -- FS : file I/O (UTF-8)
+C3 -- LLMS : HTTPS / JSON\n(only with --llm)
+JAR2 .. CUC : .feature files\n(file system)
+WS -[hidden]right- CI
+@enduml

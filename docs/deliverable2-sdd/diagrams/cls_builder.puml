@@ -1,0 +1,56 @@
+@startuml
+!include skin.iuml
+hide circle
+skinparam nodesep 25
+skinparam ranksep 40
+class ScenarioGenerator <<Context>> {
+  + generate(requirements, session) : List<Feature>
+}
+interface ScenarioStrategy <<Strategy>> {
+  + appliesTo(node : ScenarioNode) : boolean
+  + create(node : ScenarioNode) : Scenario
+}
+class PositiveScenarioStrategy
+class NegativeScenarioStrategy
+class BoundaryScenarioStrategy
+class ResponsePhraser {
+  + toPresentTense(response) : String
+  + negate(response) : String
+}
+class NumericLimitFinder {
+  + find(text) : Optional<NumericLimit>
+}
+class ScenarioBuilder <<Builder>> {
+  + {static} forRequirement(r) : ScenarioBuilder
+  + title(text) : ScenarioBuilder
+  + kind(kind) : ScenarioBuilder
+  + given(text) : ScenarioBuilder
+  + when(text) : ScenarioBuilder
+  + then(text) : ScenarioBuilder
+  + tag(tag) : ScenarioBuilder
+  + examples(table) : ScenarioBuilder
+  + build() : Scenario
+}
+class FeatureAssembler {
+  + add(featureNode, scenarios)
+  + assemble() : List<Feature>
+}
+class BackgroundExtractor {
+  + extract(scenarios) : Optional<Background>
+}
+class Scenario <<Product>>
+class ScenarioOutline <<Product>>
+
+ScenarioGenerator --> "1..*" ScenarioStrategy
+ScenarioStrategy <|.. PositiveScenarioStrategy
+ScenarioStrategy <|.. NegativeScenarioStrategy
+ScenarioStrategy <|.. BoundaryScenarioStrategy
+PositiveScenarioStrategy ..> ResponsePhraser
+NegativeScenarioStrategy ..> ResponsePhraser
+BoundaryScenarioStrategy ..> NumericLimitFinder
+ScenarioStrategy ..> ScenarioBuilder : directs
+ScenarioBuilder ..> Scenario : builds
+Scenario <|-- ScenarioOutline
+ScenarioGenerator --> FeatureAssembler
+FeatureAssembler --> BackgroundExtractor
+@enduml

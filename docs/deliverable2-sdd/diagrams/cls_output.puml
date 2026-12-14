@@ -1,0 +1,35 @@
+@startuml
+!include skin.iuml
+hide circle
+skinparam nodesep 25
+skinparam ranksep 40
+class FormatterFactory {
+  + create(format : OutputFormat) : FeatureFormatter
+}
+interface FeatureFormatter <<Strategy>> {
+  + format() : OutputFormat
+  + render(feature : Feature) : String
+}
+class GherkinFormatter
+class MarkdownFormatter
+class JsonFormatter
+class ErrorReportFormatter {
+  + render(report : ErrorReport) : String
+}
+class SafeFileWriter {
+  + write(path : Path, content : String)
+}
+class OutputFile <<entity>> {
+  path : Path
+  format : OutputFormat
+}
+class ExportControl <<control>>
+ExportControl --> FormatterFactory
+ExportControl --> SafeFileWriter
+ExportControl ..> OutputFile : creates
+FormatterFactory ..> FeatureFormatter : creates
+FeatureFormatter <|.. GherkinFormatter
+FeatureFormatter <|.. MarkdownFormatter
+FeatureFormatter <|.. JsonFormatter
+ErrorReportFormatter -[hidden]- SafeFileWriter
+@enduml
