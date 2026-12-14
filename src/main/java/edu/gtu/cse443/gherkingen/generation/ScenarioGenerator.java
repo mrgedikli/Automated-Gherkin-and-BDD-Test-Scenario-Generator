@@ -15,10 +15,18 @@ public final class ScenarioGenerator {
     }
 
     public List<Feature> generate(List<? extends Requirement> requirements, boolean includeNegative) {
+        return generate(requirements, includeNegative, false);
+    }
+
+    public List<Feature> generate(List<? extends Requirement> requirements, boolean includeNegative,
+                                  boolean includeBoundary) {
         List<ScenarioStrategy> strategies = new ArrayList<>();
         strategies.add(new PositiveScenarioStrategy());
         if (includeNegative) {
             strategies.add(new NegativeScenarioStrategy());
+        }
+        if (includeBoundary) {
+            strategies.add(new BoundaryScenarioStrategy());
         }
         FeatureAssembler assembler = new FeatureAssembler();
         for (Requirement requirement : requirements) {
