@@ -6,10 +6,14 @@ import edu.gtu.cse443.gherkingen.model.ExamplesTable;
 import edu.gtu.cse443.gherkingen.model.Scenario;
 import edu.gtu.cse443.gherkingen.model.ScenarioBuilder;
 import edu.gtu.cse443.gherkingen.model.ScenarioKind;
+import edu.gtu.cse443.gherkingen.model.Severity;
 import edu.gtu.cse443.gherkingen.model.StepKeyword;
+import edu.gtu.cse443.gherkingen.model.ValidationError;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * A Scenario Outline with the values below, at and above a numeric limit (FR-29). The limit of a
@@ -17,16 +21,29 @@ import java.util.Optional;
  * measured value is accepted. Only the first limit of a requirement is used.
  */
 final class BoundaryScenarioStrategy implements ScenarioStrategy {
+    private static final Pattern PLACEHOLDER = Pattern.compile("<[^<>]+>");
+
     private final NumericLimitFinder finder = new NumericLimitFinder();
 
     private record Found(StepNode step, NumericLimit limit) {}
 
     @Override
     public boolean appliesTo(ScenarioNode node) {
-        // "<name>" in a requirement would be taken for a column of the Examples table.
-        return node.source() instanceof EarsRequirement
-                && node.steps().stream().noneMatch(step -> step.text().matches(".*<[^<>]+>.*"))
-                && find(node).isPresent();
+        return node.source() instanceof EarsRequirement && placeholder(node).isEmpty() && find(node).isPresent();
+    }
+
+    /** A warning when a limit exists but no outline can be made for it. */
+    Optional<ValidationError> warning(ScenarioNode node) {
+        if (!(node.source() instanceof EarsRequirement) || find(node).isEmpty()) return Optional.empty();
+        return placeholder(node).map(name -> new ValidationError(node.source(),
+                "boundary scenario skipped: " + name + " would be read as a placeholder of the outline",
+                "a requirement without text in angle brackets", "Write the value without < and >.",
+                Severity.WARNING));
+    }
+
+    private Optional<String> placeholder(ScenarioNode node) {
+        return node.steps().stream().map(step -> PLACEHOLDER.matcher(step.text()))
+                .filter(Matcher::find).map(Matcher::group).findFirst();
     }
 
     /** Conditions are looked at before responses. */
@@ -51,8 +68,7 @@ final class BoundaryScenarioStrategy implements ScenarioStrategy {
         EarsRequirement requirement = (EarsRequirement) node.source();
         NumericLimit limit = found.limit();
         String text = found.step().text();
-        String open = text.substring(0, limit.start()) + limit.lead() + "<" + limit.column() + ">"
-                + text.substring(limit.end());
+        String open = limit.replaced(text, "<" + limit.column() + ">");
         // The title follows the condition when it was taken from it.
         String title = node.title().equalsIgnoreCase(text) ? capitalized(open) : node.title() + " - boundary";
         ScenarioBuilder builder = builder(node, title);
