@@ -86,7 +86,9 @@ Acceptance criteria go directly below a user story as Given, When, Then and And 
 With `--negative`, eligible EARS requirements get an extra scenario tagged `@negative`.
 With `--boundary`, a requirement with a numeric limit ("three times", "more than 5 items", "between 8 and
 64 characters", "within 2 seconds") gets a Scenario Outline with the values just below, at and above the
-limit; only the first limit of a requirement is used.
+limit; only the first limit of a requirement is used. Limits may be written in digits or words
+("twenty five") and may be negative ("below -5 degrees"); a requirement that contains `<...>` gets a warning
+instead of an outline.
 The security example previews two positive and two negative scenarios and one boundary outline.
 `--out` selects `gherkin` (default), `markdown` or `json`; the preview is always shown as Gherkin.
 The structure of the JSON files is described by
