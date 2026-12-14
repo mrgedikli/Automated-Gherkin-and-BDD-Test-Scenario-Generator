@@ -13,7 +13,11 @@ import edu.gtu.cse443.gherkingen.model.OutputFormat;
 import edu.gtu.cse443.gherkingen.model.SessionState;
 import edu.gtu.cse443.gherkingen.output.ErrorReportFormatter;
 import edu.gtu.cse443.gherkingen.output.GherkinFormatter;
+import edu.gtu.cse443.gherkingen.control.Summary;
 import java.awt.BorderLayout;
+import java.awt.Color;
+import java.awt.Dimension;
+import java.awt.GridLayout;
 import java.awt.Component;
 import java.awt.FlowLayout;
 import java.awt.Font;
@@ -33,6 +37,9 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JCheckBox;
+import javax.swing.JCheckBoxMenuItem;
+import javax.swing.SwingConstants;
+import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.JComboBox;
 import javax.swing.JComponent;
 import javax.swing.JFrame;
@@ -76,7 +83,7 @@ public final class GraphicalInterface implements UserInteraction {
     final JButton generateButton = new JButton("Generate");
     final JButton exportButton = new JButton("Export");
     final JButton reportButton = new JButton("Save report...");
-    final JTextArea preview = new JTextArea(20, 80);
+    final GherkinPane preview = new GherkinPane();
     final DefaultTableModel errors = new DefaultTableModel(
             new String[] {"Line", "ID", "Reason", "Expected pattern / hint"}, 0) {
         private static final long serialVersionUID = 1L;
@@ -89,6 +96,7 @@ public final class GraphicalInterface implements UserInteraction {
     final JTextArea summary = new JTextArea();
     final JLabel status = new JLabel("Choose a requirements file and press Generate.");
     final JTabbedPane tabs = new JTabbedPane();
+    private final JLabel[] counts = new JLabel[5];
     private final JPanel content = new JPanel(new BorderLayout(0, 8));
 
     /** The last run; null when there is none or the choices have changed since. */
@@ -108,18 +116,16 @@ public final class GraphicalInterface implements UserInteraction {
     public static CountDownLatch open() {
         CountDownLatch closed = new CountDownLatch(1);
         SwingUtilities.invokeLater(() -> {
-            try {
-                UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName());
-            } catch (ReflectiveOperationException | javax.swing.UnsupportedLookAndFeelException e) {
-                // The default look and feel works as well.
-            }
-            new GraphicalInterface(new SwingDialogs(), LlmSetup.system()).start(closed);
+            Theme.apply(false);
+            Splash.show(() -> new GraphicalInterface(new SwingDialogs(), LlmSetup.system()).start(closed));
         });
         return closed;
     }
 
     JFrame start(CountDownLatch closed) {
-        JFrame frame = new JFrame("gherkingen");
+        JFrame frame = new JFrame("gherkingen - CURATORES");
+        frame.setIconImages(Emblem.icons());
+        frame.getRootPane().setDefaultButton(generateButton);
         frame.setJMenuBar(menu(frame));
         frame.setContentPane(content);
         frame.setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
@@ -131,14 +137,15 @@ public final class GraphicalInterface implements UserInteraction {
             }
         });
         frame.pack();
-        frame.setLocationByPlatform(true);
+        frame.setMinimumSize(new Dimension(760, 560));
+        frame.setLocationRelativeTo(null);
         frame.setVisible(true);
         return frame;
     }
 
     private void build() {
-        content.setBorder(BorderFactory.createEmptyBorder(8, 8, 8, 8));
         JPanel form = new JPanel(new GridBagLayout());
+        form.setBorder(BorderFactory.createEmptyBorder(6, 14, 0, 14));
         JButton browseInput = new JButton("Browse...");
         browseInput.addActionListener(e -> chooseInput());
         JButton browseDirectory = new JButton("Browse...");
@@ -152,12 +159,13 @@ public final class GraphicalInterface implements UserInteraction {
         row(form, 2, "Output format:", left(outputFormat), null);
         row(form, 3, "Output folder:", directoryField, browseDirectory);
         row(form, 4, "", left(negative, boundary, normalize), null);
-        content.add(form, BorderLayout.NORTH);
+        JPanel top = new JPanel(new BorderLayout(0, 6));
+        top.add(header(), BorderLayout.NORTH);
+        top.add(form, BorderLayout.CENTER);
+        content.add(top, BorderLayout.NORTH);
 
-        preview.setEditable(false);
-        preview.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 13));
         summary.setEditable(false);
-        summary.setFont(preview.getFont());
+        summary.setFont(Theme.code(13));
         JTable table = new JTable(errors) {
             private static final long serialVersionUID = 1L;
 
@@ -173,16 +181,23 @@ public final class GraphicalInterface implements UserInteraction {
             }
         };
         ToolTipManager.sharedInstance().registerComponent(table);
+        table.setRowHeight(26);
+        table.setShowHorizontalLines(true);
+        table.setDefaultRenderer(Object.class, new ReportRenderer());
         table.getColumnModel().getColumn(0).setMaxWidth(60);
         table.getColumnModel().getColumn(1).setMaxWidth(100);
         table.getColumnModel().getColumn(2).setPreferredWidth(260);
         table.getColumnModel().getColumn(3).setPreferredWidth(460);
-        tabs.addTab("Preview", new JScrollPane(preview));
+        JScrollPane previewPane = new JScrollPane(preview);
+        previewPane.setPreferredSize(new Dimension(820, 380));
+        tabs.addTab("Preview", previewPane);
         tabs.addTab("Error report (0)", new JScrollPane(table));
-        tabs.addTab("Summary", new JScrollPane(summary));
+        tabs.addTab("Summary", summaryTab());
+        tabs.setBorder(BorderFactory.createEmptyBorder(0, 14, 0, 14));
         content.add(tabs, BorderLayout.CENTER);
 
         JPanel bottom = new JPanel(new BorderLayout());
+        bottom.setBorder(BorderFactory.createEmptyBorder(0, 14, 8, 9));
         bottom.add(status, BorderLayout.CENTER);
         JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT));
         buttons.add(reportButton);
@@ -219,6 +234,76 @@ public final class GraphicalInterface implements UserInteraction {
         normalize.addActionListener(e -> discard());
     }
 
+    private JPanel header() {
+        JPanel header = new BrandPanel();
+        header.setLayout(new BorderLayout(14, 0));
+        header.setBorder(BorderFactory.createEmptyBorder(10, 14, 13, 14));
+        header.add(new JLabel(new Emblem(58)), BorderLayout.WEST);
+        JPanel names = new JPanel(new GridLayout(2, 1));
+        names.setOpaque(false);
+        JLabel title = new JLabel("gherkingen");
+        title.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 24));
+        title.setForeground(Color.WHITE);
+        JLabel team = new JLabel("by CURATORES  \u00b7  requirements into Gherkin scenarios");
+        team.setForeground(Theme.GOLD);
+        names.add(title);
+        names.add(team);
+        header.add(names, BorderLayout.CENTER);
+        return header;
+    }
+
+    /** The counts of FR-43 in large figures, with the report below. */
+    private JPanel summaryTab() {
+        String[] names = {"read", "valid", "invalid", "normalized", "scenarios"};
+        Color[] colours = {Theme.NAVY_LIGHT, Theme.GREEN, Theme.RED, new Color(0x7A5CC7), new Color(0xB57800)};
+        JPanel cards = new JPanel(new GridLayout(1, names.length, 10, 0));
+        for (int i = 0; i < names.length; i++) {
+            JPanel card = new JPanel(new GridLayout(2, 1));
+            card.setBackground(colours[i]);
+            card.setBorder(BorderFactory.createEmptyBorder(8, 8, 8, 8));
+            counts[i] = new JLabel("-", SwingConstants.CENTER);
+            counts[i].setFont(new Font(Font.SANS_SERIF, Font.BOLD, 28));
+            counts[i].setForeground(Color.WHITE);
+            JLabel name = new JLabel(names[i], SwingConstants.CENTER);
+            name.setForeground(Color.WHITE);
+            card.add(counts[i]);
+            card.add(name);
+            cards.add(card);
+        }
+        JPanel tab = new JPanel(new BorderLayout(0, 10));
+        tab.setBorder(BorderFactory.createEmptyBorder(10, 0, 0, 0));
+        tab.add(cards, BorderLayout.NORTH);
+        tab.add(new JScrollPane(summary), BorderLayout.CENTER);
+        return tab;
+    }
+
+    private void showCounts(Summary counted) {
+        int[] values = counted == null ? null : new int[] {counted.read(), counted.valid(), counted.invalid(),
+                counted.normalized(), counted.scenarios()};
+        for (int i = 0; i < counts.length; i++) {
+            counts[i].setText(values == null ? "-" : String.valueOf(values[i]));
+        }
+    }
+
+    /** Errors are marked red and warnings amber. */
+    private static final class ReportRenderer extends DefaultTableCellRenderer {
+        private static final long serialVersionUID = 1L;
+
+        @Override
+        public Component getTableCellRendererComponent(JTable table, Object value, boolean selected,
+                                                       boolean focus, int row, int column) {
+            // Requirement text is never treated as HTML.
+            putClientProperty("html.disable", Boolean.TRUE);
+            super.getTableCellRendererComponent(table, value, selected, focus, row, column);
+            boolean warning = String.valueOf(table.getValueAt(row, 2)).startsWith("warning: ");
+            if (!selected) {
+                Color reason = warning ? new Color(0xB57800) : Theme.RED;
+                setForeground(column == 2 ? reason : table.getForeground());
+            }
+            return this;
+        }
+    }
+
     private void row(JPanel form, int row, String label, JComponent field, JComponent button) {
         GridBagConstraints at = new GridBagConstraints();
         at.gridy = row;
@@ -253,15 +338,31 @@ public final class GraphicalInterface implements UserInteraction {
         JMenu generate = new JMenu("Generate");
         generate.add(item("Generate", generateButton::doClick));
         generate.add(item("Export", exportButton::doClick));
+        JMenu view = new JMenu("View");
+        JCheckBoxMenuItem dark = new JCheckBoxMenuItem("Dark theme");
+        dark.addActionListener(e -> theme(frame, dark.isSelected()));
+        view.add(dark);
         JMenu help = new JMenu("Help");
+        help.add(item("About CURATORES", () -> dialogs.show(content, "About CURATORES",
+                "Curatores is Latin for \"those who take care\": in Rome, the officials who looked after "
+                        + "public works.\nThe three columns are the three of us, the green mark a passed test.\n\n"
+                        + "Emre Kaan \u015eahin, Halit Batuhan Aslan, \u00d6mer Faruk Gedikli\n"
+                        + "CSE 443, Gebze Technical University")));
         help.add(item("How to use", () -> dialogs.show(content, "How to use",
                 "1. Choose a .txt or .md requirements file.\n2. Press Generate and review the preview.\n"
                         + "3. Press Export.\nLLM normalization needs gherkingen.properties and the API key "
                         + "in an environment variable; see the README.")));
         bar.add(file);
         bar.add(generate);
+        bar.add(view);
         bar.add(help);
         return bar;
+    }
+
+    private void theme(JFrame frame, boolean dark) {
+        Theme.apply(dark);
+        SwingUtilities.updateComponentTreeUI(frame);
+        if (result != null) preview.showGherkin(preview.getText().replace("\r\n", "\n"));
     }
 
     private JMenuItem item(String name, Runnable action) {
@@ -282,6 +383,7 @@ public final class GraphicalInterface implements UserInteraction {
         reportButton.setEnabled(false);
         preview.setText("");
         summary.setText("");
+        showCounts(null);
         errors.setRowCount(0);
         tabs.setTitleAt(1, "Error report (0)");
         status.setText("The choices have changed; press Generate again.");
@@ -334,8 +436,7 @@ public final class GraphicalInterface implements UserInteraction {
         var gherkin = new GherkinFormatter();
         StringBuilder text = new StringBuilder();
         generated.features().forEach(feature -> text.append(gherkin.render(feature)).append('\n'));
-        preview.setText(text.toString());
-        preview.setCaretPosition(0);
+        preview.showGherkin(text.toString());
         errors.setRowCount(0);
         for (var entry : generated.report().entries()) {
             errors.addRow(new Object[] {entry.lineNumber(), entry.requirementId(),
@@ -343,9 +444,10 @@ public final class GraphicalInterface implements UserInteraction {
                     entry.expectedPattern() + " - " + entry.hint()});
         }
         tabs.setTitleAt(1, "Error report (" + errors.getRowCount() + ")");
-        summary.setText(generated.summary().toString().replace(" | ", "\n")
-                + (generated.report().isEmpty() ? ""
-                        : "\n\n" + new ErrorReportFormatter().render(generated.report())));
+        showCounts(generated.summary());
+        summary.setText(generated.report().isEmpty() ? "No errors or warnings."
+                : new ErrorReportFormatter().render(generated.report()));
+        summary.setCaretPosition(0);
         status.setText(generated.summary().toString().replace(" | ", " - "));
         exportButton.setEnabled(!generated.features().isEmpty());
         reportButton.setEnabled(!generated.report().isEmpty());
