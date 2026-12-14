@@ -31,12 +31,12 @@ class StepNode <<Leaf>> {
   keyword : StepKeyword
   text
 }
-ScenarioGenerator --> RequirementAdapterFactory
+ScenarioGenerator ..> RequirementAdapterFactory
 RequirementAdapterFactory ..> RequirementAdapter : creates
 RequirementAdapter <|.. EarsRequirementAdapter
 RequirementAdapter <|.. UserStoryAdapter
-EarsRequirementAdapter --> EarsRequirement : adaptee
-UserStoryAdapter --> UserStory : adaptee
+EarsRequirementAdapter -- EarsRequirement : adaptee
+UserStoryAdapter -- UserStory : adaptee
 RequirementAdapter ..> FeatureNode : produces
 SyntaxNode <|.. FeatureNode
 SyntaxNode <|.. ScenarioNode

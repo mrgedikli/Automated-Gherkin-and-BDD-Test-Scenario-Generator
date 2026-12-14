@@ -41,7 +41,7 @@ class BackgroundExtractor {
 class Scenario <<Product>>
 class ScenarioOutline <<Product>>
 
-ScenarioGenerator --> "1..*" ScenarioStrategy
+ScenarioGenerator -- "1..*" ScenarioStrategy
 ScenarioStrategy <|.. PositiveScenarioStrategy
 ScenarioStrategy <|.. NegativeScenarioStrategy
 ScenarioStrategy <|.. BoundaryScenarioStrategy
@@ -51,6 +51,6 @@ BoundaryScenarioStrategy ..> NumericLimitFinder
 ScenarioStrategy ..> ScenarioBuilder : directs
 ScenarioBuilder ..> Scenario : builds
 Scenario <|-- ScenarioOutline
-ScenarioGenerator --> FeatureAssembler
-FeatureAssembler --> BackgroundExtractor
+ScenarioGenerator ..> FeatureAssembler
+FeatureAssembler ..> BackgroundExtractor
 @enduml

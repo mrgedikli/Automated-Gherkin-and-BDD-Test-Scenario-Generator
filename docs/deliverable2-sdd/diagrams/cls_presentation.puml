@@ -38,8 +38,8 @@ CommandLineInterface *-- CommandParser
 CommandLineInterface *-- PreviewView
 CommandLineInterface *-- ErrorReportView
 GraphicalInterface ..> GenerationWorker : creates
-CommandLineInterface --> GenerationControl
-CommandLineInterface --> ExportControl
-GenerationWorker --> GenerationControl
-GraphicalInterface --> ExportControl
+CommandLineInterface ..> GenerationControl
+CommandLineInterface ..> ExportControl
+GenerationWorker ..> GenerationControl
+GraphicalInterface ..> ExportControl
 @enduml
