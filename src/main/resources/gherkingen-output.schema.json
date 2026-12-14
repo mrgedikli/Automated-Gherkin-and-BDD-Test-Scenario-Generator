@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "gherkingen output",
+  "description": "One .json output file holds one feature.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["feature", "description", "background", "scenarios"],
+  "properties": {
+    "feature": { "type": "string", "minLength": 1 },
+    "description": { "type": "string" },
+    "background": {
+      "type": "array",
+      "items": {
+        "allOf": [{ "$ref": "#/$defs/step" }],
+        "properties": { "keyword": { "const": "Given" } }
+      }
+    },
+    "scenarios": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/scenario" } }
+  },
+  "$defs": {
+    "step": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["keyword", "text"],
+      "properties": {
+        "keyword": { "enum": ["Given", "When", "Then"] },
+        "text": { "type": "string", "minLength": 1 }
+      }
+    },
+    "scenario": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["title", "kind", "requirementId", "tags", "steps"],
+      "properties": {
+        "title": { "type": "string", "minLength": 1 },
+        "kind": { "enum": ["positive", "negative", "boundary"] },
+        "requirementId": { "type": "string", "minLength": 1 },
+        "tags": { "type": "array", "minItems": 1, "items": { "type": "string", "pattern": "^@\\S+$" } },
+        "steps": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/step" } },
+        "examples": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["header", "rows"],
+          "properties": {
+            "header": { "type": "array", "minItems": 1, "items": { "type": "string" } },
+            "rows": { "type": "array", "minItems": 1, "items": { "type": "array", "items": { "type": "string" } } }
+          }
+        }
+      }
+    }
+  }
+}

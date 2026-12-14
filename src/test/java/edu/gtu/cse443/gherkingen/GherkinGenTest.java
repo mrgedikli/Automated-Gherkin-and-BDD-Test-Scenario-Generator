@@ -79,7 +79,8 @@ class GherkinGenTest {
         var result = new edu.gtu.cse443.gherkingen.control.GenerationControl()
                 .generate(Path.of("samples/login.txt"));
         var export = new edu.gtu.cse443.gherkingen.control.ExportControl();
-        assertFalse(export.export(result.features().get(0), "new", temp, path -> false));
+        assertTrue(export.export(result.features().get(0),
+                edu.gtu.cse443.gherkingen.model.OutputFormat.GHERKIN, temp, path -> false).isEmpty());
         assertEquals("original", Files.readString(target));
     }
 

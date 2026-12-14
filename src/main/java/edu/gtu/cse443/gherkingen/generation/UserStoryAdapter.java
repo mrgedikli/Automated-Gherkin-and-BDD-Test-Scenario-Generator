@@ -20,7 +20,7 @@ record UserStoryAdapter(UserStory story) implements RequirementAdapter {
             var when = new StepNode(StepKeyword.WHEN, "the " + story.role() + (action ? " tries to " : " requests ") + goal, null);
             var then = new StepNode(StepKeyword.THEN,
                     story.benefit().orElse("the " + story.role() + (action ? " can " : " gets ") + goal), null);
-            scenarios = List.of(new ScenarioNode(story, title, List.of(when, then)));
+            scenarios = List.of(new ScenarioNode(story, title, List.of(), List.of(when, then)));
         }
         return new FeatureNode(title, story.text(), scenarios);
     }
@@ -40,7 +40,7 @@ record UserStoryAdapter(UserStory story) implements RequirementAdapter {
         String title = steps.stream()
                 .filter(step -> step.keyword() == StepKeyword.WHEN)
                 .findFirst().map(step -> capitalized(step.text())).orElse(defaultTitle);
-        return new ScenarioNode(story, title, List.copyOf(steps));
+        return new ScenarioNode(story, title, List.of(), List.copyOf(steps));
     }
 
     private String capitalized(String text) {
