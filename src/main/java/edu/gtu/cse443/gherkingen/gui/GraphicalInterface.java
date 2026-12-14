@@ -76,6 +76,9 @@ public final class GraphicalInterface implements UserInteraction {
     final JButton generateButton = new JButton("Generate");
     final JButton exportButton = new JButton("Export");
     final JButton reportButton = new JButton("Save report...");
+    final JButton browseInput = new JButton("Browse...");
+    final JButton browseDirectory = new JButton("Browse...");
+    final JMenuItem openItem = item("Open...", this::chooseInput);
     final JTextArea preview = new JTextArea(20, 80);
     final DefaultTableModel errors = new DefaultTableModel(
             new String[] {"Line", "ID", "Reason", "Expected pattern / hint"}, 0) {
@@ -95,6 +98,9 @@ public final class GraphicalInterface implements UserInteraction {
     private GenerationSession session;
     private GenerationResult result;
     private GenerationWorker worker;
+    /** Counts the changes of the choices, so that a result of older choices is never shown. */
+    private int choices;
+    private int running;
     /** Completes when the running generation has been shown. */
     CompletableFuture<Void> finished = CompletableFuture.completedFuture(null);
 
@@ -139,9 +145,7 @@ public final class GraphicalInterface implements UserInteraction {
     private void build() {
         content.setBorder(BorderFactory.createEmptyBorder(8, 8, 8, 8));
         JPanel form = new JPanel(new GridBagLayout());
-        JButton browseInput = new JButton("Browse...");
         browseInput.addActionListener(e -> chooseInput());
-        JButton browseDirectory = new JButton("Browse...");
         browseDirectory.addActionListener(e -> dialogs.chooseDirectory(content)
                 .ifPresent(path -> directoryField.setText(path.toString())));
         row(form, 0, "Requirements file:", inputField, browseInput);
@@ -247,7 +251,7 @@ public final class GraphicalInterface implements UserInteraction {
     private JMenuBar menu(JFrame frame) {
         JMenuBar bar = new JMenuBar();
         JMenu file = new JMenu("File");
-        file.add(item("Open...", this::chooseInput));
+        file.add(openItem);
         file.add(item("Save report...", reportButton::doClick));
         file.add(item("Exit", frame::dispose));
         JMenu generate = new JMenu("Generate");
@@ -271,10 +275,13 @@ public final class GraphicalInterface implements UserInteraction {
     }
 
     private void chooseInput() {
+        // The file cannot change under a running generation.
+        if (!openItem.isEnabled()) return;
         dialogs.chooseInput(content).ifPresent(path -> inputField.setText(path.toString()));
     }
 
     private void discard() {
+        choices++;
         if (session == null && result == null) return;
         session = null;
         result = null;
@@ -314,6 +321,7 @@ public final class GraphicalInterface implements UserInteraction {
             }
         }
         busy(true);
+        running = choices;
         finished = new CompletableFuture<>();
         status.setText("Generating...");
         worker = new GenerationWorker(this, new GenerationControl(normalization, message -> {}), next);
@@ -322,13 +330,18 @@ public final class GraphicalInterface implements UserInteraction {
 
     private void busy(boolean running) {
         for (Component component : new Component[] {generateButton, inputField, directoryField, inputFormat,
-                negative, boundary, normalize}) {
+                negative, boundary, normalize, browseInput, browseDirectory, openItem}) {
             component.setEnabled(!running);
         }
     }
 
     void showResult(GenerationSession done, GenerationResult generated) {
         busy(false);
+        if (running != choices) {
+            status.setText("The choices have changed; press Generate again.");
+            finished.complete(null);
+            return;
+        }
         session = done;
         result = generated;
         var gherkin = new GherkinFormatter();

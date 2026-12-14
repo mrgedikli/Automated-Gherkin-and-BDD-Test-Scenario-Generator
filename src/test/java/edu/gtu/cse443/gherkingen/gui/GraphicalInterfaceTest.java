@@ -12,6 +12,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import javax.swing.SwingUtilities;
 import org.junit.jupiter.api.Test;
@@ -154,6 +155,61 @@ class GraphicalInterfaceTest {
         generate(window, input.toString());
         assertEquals(List.of("LLM Service", "Normalize free-text requirement"), dialogs.asked);
         assertTrue(window.preview.getText().contains("@llm-normalized"), window.preview.getText());
+    }
+
+    @Test
+    void theFileCannotBeChangedWhileGenerating() throws Exception {
+        Path configuration = Files.writeString(temp.resolve("g.properties"),
+                "llm.endpoint=https://llm.example.test/v1\nllm.model=m\n");
+        CountDownLatch asked = new CountDownLatch(1);
+        CountDownLatch answer = new CountDownLatch(1);
+        LlmSetup setup = new LlmSetup(configuration, temp.resolve("consent"), name -> "key", (settings, key) -> text -> {
+            asked.countDown();
+            try {
+                answer.await(20, TimeUnit.SECONDS);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+            return "The system shall log every event.";
+        });
+        Path input = Files.writeString(temp.resolve("notes.txt"), "keep logs\n");
+        GraphicalInterface window = window(setup);
+        onEventThread(() -> {
+            window.normalize.setSelected(true);
+            window.inputField.setText(input.toString());
+            window.generateButton.doClick();
+        });
+        assertTrue(asked.await(20, TimeUnit.SECONDS));
+        onEventThread(() -> {
+            assertFalse(window.browseInput.isEnabled());
+            assertFalse(window.browseDirectory.isEnabled());
+            assertFalse(window.openItem.isEnabled());
+            window.openItem.doClick();
+            assertEquals(input.toString(), window.inputField.getText());
+            // Even a change made by other means must not leave the old result exportable.
+            window.inputField.setText("samples/payment.txt");
+        });
+        answer.countDown();
+        window.finished.get(20, TimeUnit.SECONDS);
+        onEventThread(() -> {
+            assertFalse(window.exportButton.isEnabled());
+            assertEquals("", window.preview.getText());
+            assertTrue(window.browseInput.isEnabled());
+            assertTrue(window.openItem.isEnabled());
+        });
+    }
+
+    @Test
+    void aBrokenConfigurationFileIsAnInputError() throws Exception {
+        Path configuration = Files.writeString(temp.resolve("g.properties"), "llm.model=\\uZZZZ\n");
+        GraphicalInterface window = window(new LlmSetup(configuration, temp.resolve("consent"), name -> "key",
+                (settings, key) -> text -> text));
+        onEventThread(() -> {
+            window.normalize.setSelected(true);
+            window.inputField.setText("samples/notes.txt");
+            window.generateButton.doClick();
+        });
+        assertTrue(dialogs.shown.get(0).startsWith("INPUT ERROR"), dialogs.shown.toString());
     }
 
     @Test

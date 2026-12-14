@@ -4,6 +4,7 @@ import edu.gtu.cse443.gherkingen.llm.LlmSettings;
 import java.io.IOException;
 import java.io.Reader;
 import java.net.URI;
+import java.nio.charset.CharacterCodingException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Properties;
@@ -19,6 +20,11 @@ public final class ConfigurationLoader {
         Properties properties = new Properties();
         try (Reader reader = Files.newBufferedReader(path)) {
             properties.load(reader);
+        } catch (IllegalArgumentException e) {
+            // Properties.load reports a broken \\uXXXX escape this way; it is a mistake of the user (NFR-9).
+            throw new IOException("the configuration file " + path + " has a broken \\u escape");
+        } catch (CharacterCodingException e) {
+            throw new IOException("the configuration file " + path + " is not valid UTF-8");
         }
         URI endpoint;
         try {
