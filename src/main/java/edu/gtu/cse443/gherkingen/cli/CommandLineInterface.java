@@ -9,6 +9,7 @@ import edu.gtu.cse443.gherkingen.control.UserInteraction;
 import edu.gtu.cse443.gherkingen.gui.GraphicalInterface;
 import edu.gtu.cse443.gherkingen.input.RequirementsFile;
 import edu.gtu.cse443.gherkingen.llm.NormalizationControl;
+import edu.gtu.cse443.gherkingen.model.Feature;
 import edu.gtu.cse443.gherkingen.model.GenerationSession;
 import edu.gtu.cse443.gherkingen.model.SessionState;
 import java.awt.GraphicsEnvironment;
@@ -17,6 +18,7 @@ import java.io.PrintWriter;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Arrays;
+import java.util.List;
 import java.util.concurrent.Callable;
 import java.util.function.Consumer;
 import java.util.function.Function;
@@ -165,8 +167,21 @@ public final class CommandLineInterface {
             ExportControl export = new ExportControl(user, log);
             ErrorReportView reports = new ErrorReportView(out, err);
             reports.show(result.report());
-            boolean reportSaved = options.reportFile == null
-                    || reports.save(result.report(), options.reportFile, export);
+            boolean reportSaved = true;
+            if (options.reportFile != null) {
+                if (!result.report().isEmpty() && options.previewOnly) {
+                    out.println("Preview only: the error report was not saved.");
+                } else if (!result.report().isEmpty()
+                        && isOutput(options.reportFile, result.features(), session)) {
+                    err.println("INPUT ERROR: the report file " + options.reportFile + " is also an output file");
+                    reportSaved = false;
+                } else if (!result.report().isEmpty() && Files.isRegularFile(options.reportFile)
+                        && !user.confirmOverwrite(options.reportFile)) {
+                    out.println("Skipped: " + options.reportFile);
+                } else {
+                    reportSaved = reports.save(result.report(), options.reportFile, export);
+                }
+            }
             new PreviewView(out).show(result, session);
             if (session.state() == SessionState.PREVIEWING) {
                 if (options.previewOnly) {
@@ -183,6 +198,15 @@ public final class CommandLineInterface {
             }
             if (!reportSaved) return 2;
             return result.report().hasErrors() ? 1 : 0;
+        }
+
+        /** Whether an exported feature would be written to this path. */
+        private boolean isOutput(Path path, List<Feature> features, GenerationSession session) {
+            String wanted = path.toAbsolutePath().normalize().toString();
+            return features.stream()
+                    .map(feature -> options.directory.resolve(feature.fileName(session.outputFormat())))
+                    // Ignoring case errs on the safe side where the file system does the same.
+                    .anyMatch(target -> target.toAbsolutePath().normalize().toString().equalsIgnoreCase(wanted));
         }
 
         private boolean isInput(Path path) {
