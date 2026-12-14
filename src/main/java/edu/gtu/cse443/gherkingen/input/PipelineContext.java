@@ -15,6 +15,7 @@ final class PipelineContext {
     final ErrorReport report;
     List<String> tokens = List.of();
     Requirement requirement;
+    boolean normalizationEnabled;
 
     PipelineContext(RawRequirement raw, Map<String, Integer> seenIds, ErrorReport report) {
         this.raw = raw;

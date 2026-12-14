@@ -76,11 +76,9 @@ class GherkinGenTest {
     @Test
     void exportSkipsExistingFileWhenConfirmationIsDenied() throws Exception {
         Path target = Files.writeString(temp.resolve("user_login.feature"), "original");
-        var result = new edu.gtu.cse443.gherkingen.control.GenerationControl()
-                .generate(Path.of("samples/login.txt"));
-        var export = new edu.gtu.cse443.gherkingen.control.ExportControl();
-        assertTrue(export.export(result.features().get(0),
-                edu.gtu.cse443.gherkingen.model.OutputFormat.GHERKIN, temp, path -> false).isEmpty());
+        CliRun denied = CliRun.generate("samples/login.txt", "-o", temp);
+        assertEquals(0, denied.exit(), denied.err());
+        assertTrue(denied.out().contains("Skipped: " + target));
         assertEquals("original", Files.readString(target));
     }
 

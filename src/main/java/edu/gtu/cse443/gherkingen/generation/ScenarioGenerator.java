@@ -1,33 +1,36 @@
 package edu.gtu.cse443.gherkingen.generation;
 
+import edu.gtu.cse443.gherkingen.model.Feature;
+import edu.gtu.cse443.gherkingen.model.GenerationSession;
+import edu.gtu.cse443.gherkingen.model.Requirement;
+import edu.gtu.cse443.gherkingen.model.RequirementStatus;
+import edu.gtu.cse443.gherkingen.model.Scenario;
+import edu.gtu.cse443.gherkingen.model.ValidationError;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
-import edu.gtu.cse443.gherkingen.model.Feature;
-import edu.gtu.cse443.gherkingen.model.Requirement;
-import edu.gtu.cse443.gherkingen.model.Scenario;
-import edu.gtu.cse443.gherkingen.model.ValidationError;
 
 /** Turns each requirement into a syntax tree and lets the strategies build scenarios from it. */
 public final class ScenarioGenerator {
     private final RequirementAdapterFactory adapters = new RequirementAdapterFactory();
 
     public List<Feature> generate(List<? extends Requirement> requirements) {
-        return generate(requirements, false);
+        return generate(requirements, false, false, warning -> {});
     }
 
-    public List<Feature> generate(List<? extends Requirement> requirements, boolean includeNegative) {
-        return generate(requirements, includeNegative, false);
-    }
-
-    public List<Feature> generate(List<? extends Requirement> requirements, boolean includeNegative,
-                                  boolean includeBoundary) {
-        return generate(requirements, includeNegative, includeBoundary, warning -> {});
+    public List<Feature> generate(List<? extends Requirement> requirements, GenerationSession session) {
+        return generate(requirements, session, warning -> {});
     }
 
     /** Findings that only show up during generation are passed to {@code warnings}. */
-    public List<Feature> generate(List<? extends Requirement> requirements, boolean includeNegative,
-                                  boolean includeBoundary, Consumer<ValidationError> warnings) {
+    public List<Feature> generate(List<? extends Requirement> requirements, GenerationSession session,
+                                  Consumer<ValidationError> warnings) {
+        return generate(requirements, session.negativeScenariosEnabled(), session.boundaryScenariosEnabled(),
+                warnings);
+    }
+
+    private List<Feature> generate(List<? extends Requirement> requirements, boolean includeNegative,
+                                   boolean includeBoundary, Consumer<ValidationError> warnings) {
         List<ScenarioStrategy> strategies = new ArrayList<>();
         strategies.add(new PositiveScenarioStrategy());
         if (includeNegative) {
@@ -48,7 +51,8 @@ public final class ScenarioGenerator {
                 }
             }
             assembler.add(requirement, tree, scenarios);
-            requirement.markTranslated();
+            // A normalized free-text requirement keeps the state NORMALIZED.
+            if (requirement.status() == RequirementStatus.VALID) requirement.markTranslated();
         }
         return assembler.features();
     }
