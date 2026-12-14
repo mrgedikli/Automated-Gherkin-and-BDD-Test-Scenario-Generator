@@ -186,6 +186,7 @@ class LlmCliTest {
     void aBadConfigurationStopsTheRunBeforeAnythingIsSent() throws IOException {
         for (String properties : List.of("llm.model=m\n", "llm.endpoint=https://x.test/v1\n",
                 "llm.endpoint=http://x.test/v1\nllm.model=m\n", "llm.endpoint=:::\nllm.model=m\n",
+                "llm.endpoint=https://x.test/v1\nllm.model=\\uZZZZ\n",
                 "llm.endpoint=https://x.test/v1\nllm.model=m\nllm.apiKeyVariable=NOT_SET\n")) {
             Files.writeString(configuration, properties);
             assertEquals(2, run("idea\n", "--llm"), properties);

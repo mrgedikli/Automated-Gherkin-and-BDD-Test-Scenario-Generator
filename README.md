@@ -91,13 +91,15 @@ Acceptance criteria go directly below a user story as Given, When, Then and And 
 With `--negative`, eligible EARS requirements get an extra scenario tagged `@negative`.
 With `--boundary`, a requirement with a numeric limit ("three times", "more than 5 items", "between 8 and
 64 characters", "within 2 seconds") gets a Scenario Outline with the values just below, at and above the
-limit; only the first limit of a requirement is used.
+limit; only the first limit of a requirement is used. Limits may be written in digits or words
+("twenty five") and may be negative ("below -5 degrees"); a requirement that contains `<...>` gets a warning
+instead of an outline.
 The security example previews two positive and two negative scenarios and one boundary outline.
 `--out` selects `gherkin` (default), `markdown` or `json`; the preview is always shown as Gherkin.
 The structure of the JSON files is described by
 [`gherkingen-output.schema.json`](src/main/resources/gherkingen-output.schema.json). Given steps shared
 by all scenarios of a feature are written once as its Background. `--report <file>` also saves the
-error report to that file, replacing it if it exists. `--verbose` logs each processing step. The default output
+error report to that file; an existing file is replaced only after confirmation, the name of an output file is refused, and with `--preview-only` nothing is saved. `--verbose` logs each processing step. The default output
 directory is `features`. Existing files require confirmation and are skipped without a console.
 Exit codes are 0 for success, 1 for invalid requirements (valid lines are still processed)
 and 2 for usage or file errors. Try `samples/payment.txt` to see the validation report.
