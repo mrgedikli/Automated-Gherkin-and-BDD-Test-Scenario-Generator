@@ -3,6 +3,17 @@ package edu.gtu.cse443.gherkingen.generation;
 final class ResponsePhraser {
     private ResponsePhraser() {}
 
+    static String negate(String subject, String response) {
+        String[] words = response.split("\\s+", 2);
+        if (words[0].equalsIgnoreCase("not") && words.length == 2) {
+            return toPresentTense(subject, words[1]);
+        }
+        if (words[0].equalsIgnoreCase("be") && words.length == 2) {
+            return subject + " is not " + words[1];
+        }
+        return subject + " does not " + response;
+    }
+
     static String toPresentTense(String subject, String response) {
         String[] words = response.split("\\s+", 2);
         String verb = words[0];
