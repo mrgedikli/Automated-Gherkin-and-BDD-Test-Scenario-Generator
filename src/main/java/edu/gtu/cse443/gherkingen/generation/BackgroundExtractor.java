@@ -17,7 +17,8 @@ final class BackgroundExtractor {
         for (Scenario scenario : scenarios) {
             List<Step> given = scenario.leadingGivenSteps();
             int same = 0;
-            while (same < Math.min(shared, given.size()) && given.get(same).text().equals(first.get(same).text())) {
+            while (same < Math.min(shared, given.size()) && given.get(same).text().equals(first.get(same).text())
+                    && !(scenario.isOutline() && given.get(same).text().contains("<"))) {
                 same++;
             }
             shared = same;

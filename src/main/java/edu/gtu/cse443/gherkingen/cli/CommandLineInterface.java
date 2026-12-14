@@ -60,6 +60,9 @@ public final class CommandLineInterface {
         boolean previewOnly;
         @Option(names = "--negative", description = "Also generate negative scenarios for eligible EARS requirements.")
         boolean includeNegative;
+
+        @Option(names = "--boundary", description = "Also generate boundary Scenario Outlines for numeric limits.")
+        boolean includeBoundary;
         @Option(names = {"-h", "--help"}, usageHelp = true, description = "Show help.")
         boolean help;
 
@@ -87,7 +90,7 @@ public final class CommandLineInterface {
             }
             GenerationControl.GenerationResult result;
             try {
-                result = new GenerationControl().generate(input, format, includeNegative);
+                result = new GenerationControl().generate(input, format, includeNegative, includeBoundary);
             } catch (IOException e) {
                 err.println("INPUT ERROR: cannot read " + input + ": " + explain(e));
                 return 2;
@@ -124,10 +127,11 @@ public final class CommandLineInterface {
             int count = result.features().stream().mapToInt(f -> f.scenarios().size()).sum();
             out.printf("Summary: %d read | %d valid | %d invalid | 0 normalized | %d scenarios%n",
                     result.read(), result.valid(), result.read() - result.valid(), count);
-            if (includeNegative) {
-                long negativeCount = result.features().stream().flatMap(feature -> feature.scenarios().stream())
-                        .filter(scenario -> scenario.kind() == ScenarioKind.NEGATIVE).count();
-                out.printf("  positive: %d | negative: %d%n", count - negativeCount, negativeCount);
+            if (includeNegative || includeBoundary) {
+                long negativeCount = count(result, ScenarioKind.NEGATIVE);
+                long boundaryCount = count(result, ScenarioKind.BOUNDARY);
+                out.printf("  positive: %d | negative: %d%s%n", count - negativeCount - boundaryCount, negativeCount,
+                        includeBoundary ? " | boundary outlines: " + boundaryCount : "");
             }
             for (var feature : result.features()) {
                 feature.background().ifPresent(background -> out.printf(
@@ -148,6 +152,11 @@ public final class CommandLineInterface {
             }
             if (reportFailed) return 2;
             return result.report().hasErrors() ? 1 : 0;
+        }
+
+        private long count(GenerationControl.GenerationResult result, ScenarioKind kind) {
+            return result.features().stream().flatMap(feature -> feature.scenarios().stream())
+                    .filter(scenario -> scenario.kind() == kind).count();
         }
 
         /** Whether an exported feature would be written to this path. */

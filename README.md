@@ -73,7 +73,7 @@ java -jar target/gherkingen.jar generate --help
 java -jar target/gherkingen.jar generate samples/login.txt --in ears --preview-only
 java -jar target/gherkingen.jar generate samples/login.txt --in ears -o features
 java -jar target/gherkingen.jar generate samples/cart.txt --in story -o features
-java -jar target/gherkingen.jar generate samples/security.txt --negative --preview-only
+java -jar target/gherkingen.jar generate samples/security.txt --negative --boundary --preview-only
 java -jar target/gherkingen.jar generate samples/cart.txt --out markdown -o docs-out
 java -jar target/gherkingen.jar generate samples/login.txt --out json -o features
 java -jar target/gherkingen.jar generate samples/payment.txt --report errors.txt
@@ -83,7 +83,10 @@ The login example writes six scenarios to `features/user_login.feature`. The car
 five scenarios across three feature files. Omit `--in` to detect the format of each requirement.
 Acceptance criteria go directly below a user story as Given, When, Then and And lines.
 With `--negative`, eligible EARS requirements get an extra scenario tagged `@negative`.
-The security example previews two positive and two negative scenarios.
+With `--boundary`, a requirement with a numeric limit ("three times", "more than 5 items", "between 8 and
+64 characters", "within 2 seconds") gets a Scenario Outline with the values just below, at and above the
+limit; only the first limit of a requirement is used.
+The security example previews two positive and two negative scenarios and one boundary outline.
 `--out` selects `gherkin` (default), `markdown` or `json`; the preview is always shown as Gherkin.
 The structure of the JSON files is described by
 [`gherkingen-output.schema.json`](src/main/resources/gherkingen-output.schema.json). Given steps shared
