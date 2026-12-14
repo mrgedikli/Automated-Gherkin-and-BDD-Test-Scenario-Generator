@@ -15,15 +15,26 @@ import java.util.Set;
 public class EarsRequirement extends Requirement {
 
     private final List<Clause> clauses;
+    private final String subject;
 
     public EarsRequirement(String requirementId, String text, int lineNumber, String featureName,
                            List<Clause> clauses) {
+        this(requirementId, text, lineNumber, featureName, clauses, "the system");
+    }
+
+    public EarsRequirement(String requirementId, String text, int lineNumber, String featureName,
+                           List<Clause> clauses, String subject) {
         super(requirementId, text, lineNumber, featureName);
+        this.subject = Checks.requireSingleLine(subject, "subject");
         Objects.requireNonNull(clauses, "clauses");
         if (clauses.isEmpty()) {
             throw new IllegalArgumentException("an EARS requirement has at least one clause");
         }
         this.clauses = List.copyOf(clauses);
+    }
+
+    public String subject() {
+        return subject;
     }
 
     @Override
