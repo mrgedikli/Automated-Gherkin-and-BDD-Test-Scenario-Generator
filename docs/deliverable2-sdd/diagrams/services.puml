@@ -1,0 +1,43 @@
+@startuml
+!include skin.iuml
+hide circle
+skinparam nodesep 30
+skinparam ranksep 40
+interface NormalizationDialog <<interface>> {
+  + confirmThirdPartyUse() : boolean
+  + acceptNormalization(original, normalized) : boolean
+}
+interface UserInteraction <<interface>> {
+  + confirmOverwrite(path) : boolean
+}
+NormalizationDialog <|-- UserInteraction
+class GenerationControl <<control>> {
+  + load(session) : RequirementsFile
+  + generate(session, file) : GenerationResult
+}
+class ExportControl <<control>> {
+  + export(features, format, directory) : ExportResult
+}
+class ValidationControl <<control>> {
+  + validate(file, session) : ValidationResult
+  + validateCandidate(sentence, source) : CandidateResult
+}
+class NormalizationControl <<control>> {
+  + normalize(requirement) : Optional<EarsRequirement>
+}
+class ScenarioGenerator {
+  + generate(requirements, session) : List<Feature>
+}
+interface FeatureFormatter <<interface>> {
+  + format() : OutputFormat
+  + render(feature) : String
+}
+ExportControl -[hidden]up- ScenarioGenerator
+GenerationControl ..> ValidationControl
+GenerationControl ..> NormalizationControl
+GenerationControl ..> ScenarioGenerator
+ExportControl ..> FeatureFormatter
+NormalizationControl ..> ValidationControl
+ExportControl ..> UserInteraction
+NormalizationControl ..> NormalizationDialog
+@enduml

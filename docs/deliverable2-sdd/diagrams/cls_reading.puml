@@ -1,0 +1,40 @@
+@startuml
+!include skin.iuml
+hide circle
+skinparam nodesep 25
+skinparam ranksep 40
+class RequirementsFileReader {
+  + read(path, format) : RequirementsFile
+}
+class FormatDetector {
+  + detect(text) : InputFormat
+}
+class RequirementsFile <<entity>> {
+  path : Path
+  encoding : Charset
+}
+class RawRequirement {
+  requirementId
+  text
+  lineNumber
+  featureName [0..1]
+  format : InputFormat
+  criterionLines : List<String>
+}
+class Tokenizer {
+  + tokenize(text) : List<Token>
+}
+interface RequirementParser <<interface>> {
+  + parse(raw, tokens) : Requirement
+}
+class EarsParser
+class UserStoryParser
+class FreeTextParser
+RequirementsFileReader ..> RequirementsFile : creates
+RequirementsFileReader --> FormatDetector
+RequirementsFile *-- "1..*" RawRequirement
+RequirementParser <|.. EarsParser
+RequirementParser <|.. UserStoryParser
+RequirementParser <|.. FreeTextParser
+Tokenizer -[hidden]- RequirementParser
+@enduml

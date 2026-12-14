@@ -1,0 +1,44 @@
+@startuml
+!include skin.iuml
+hide circle
+skinparam nodesep 25
+skinparam ranksep 40
+class ValidationControl <<control>> {
+  + validate(file, session) : ValidationResult
+  + validateCandidate(sentence, source) : CandidateResult
+}
+class PipelineContext {
+  raw : RawRequirement
+  tokens : List<Token>
+  requirement : Requirement
+  seenIds : Set<String>
+  report : ErrorReport
+}
+abstract class RequirementHandler {
+  - next : RequirementHandler
+  + setNext(next) : RequirementHandler
+  + handle(context)
+  # {abstract} process(context) : boolean
+}
+class TokenizationHandler
+class ParsingHandler
+class DuplicateIdHandler
+class FreeTextHandler
+class UserStoryHandler
+class PatternHandler
+class ResponseClauseHandler
+ValidationControl --> RequirementHandler : first handler
+ValidationControl ..> PipelineContext : creates
+RequirementHandler --> "0..1" RequirementHandler : next
+RequirementHandler <|-- TokenizationHandler
+RequirementHandler <|-- ParsingHandler
+RequirementHandler <|-- DuplicateIdHandler
+RequirementHandler <|-- FreeTextHandler
+RequirementHandler <|-- UserStoryHandler
+RequirementHandler <|-- PatternHandler
+RequirementHandler <|-- ResponseClauseHandler
+TokenizationHandler -[hidden]down- FreeTextHandler
+ParsingHandler -[hidden]down- UserStoryHandler
+DuplicateIdHandler -[hidden]down- PatternHandler
+FreeTextHandler -[hidden]down- ResponseClauseHandler
+@enduml

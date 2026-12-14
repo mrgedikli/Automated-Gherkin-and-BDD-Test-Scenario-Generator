@@ -1,0 +1,26 @@
+@startuml
+!include skin.iuml
+hide empty description
+skinparam nodesep 30
+skinparam ranksep 35
+state "Starting\nparse command line,\nload configuration if --llm" as S
+state "Loading\nread requirements file" as L
+state "Processing\nvalidate, generate, preview" as P
+state "Exporting\nwrite feature files" as E
+state "Exit code 0\nsuccess" as X0
+state "Exit code 1\nsome requirements invalid" as X1
+state "Exit code 2\nfatal error" as X2
+[*] --> S
+S --> L : generate command
+S --> X0 : --help
+S --> X2 : wrong usage or\nincomplete LLM settings
+L --> P : file read
+L --> X2 : missing, unreadable,\nnot UTF-8 or empty
+P --> E : [at least one valid and\nnot --preview-only]
+P --> X0 : [preview only,\nall valid]
+P --> X1 : [no valid requirement, or\npreview only with errors]
+E --> X0 : [all valid]
+E --> X1 : [some invalid]
+E --> X2 : write fails
+P --> X2 : internal error
+@enduml

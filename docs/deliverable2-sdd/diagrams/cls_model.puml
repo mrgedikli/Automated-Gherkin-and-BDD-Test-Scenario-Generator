@@ -1,0 +1,91 @@
+@startuml
+!include skin.iuml
+hide circle
+skinparam nodesep 25
+skinparam ranksep 40
+abstract class Requirement {
+  + requirementId() : String
+  + text() : String
+  + lineNumber() : int
+  + featureName() : Optional<String>
+  + status() : RequirementStatus
+  + markValid()
+  + markInvalid()
+  + markTranslated()
+}
+class EarsRequirement {
+  + clauses() : List<Clause>
+  + patterns() : Set<EarsPattern>
+  + isCompound() : boolean
+}
+class UserStory {
+  + role() : String
+  + goal() : String
+  + benefit() : Optional<String>
+  + addAcceptanceCriterion(c)
+}
+class FreeTextRequirement {
+  + recordNormalization(result)
+  + acceptNormalization()
+  + rejectNormalization()
+}
+class Clause <<record>> {
+  kind : ClauseKind
+  text : String
+}
+class AcceptanceCriterion <<record>> {
+  stepTexts : List<String>
+}
+class ErrorReport {
+  + add(entry)
+  + entries() : List<ValidationError>
+  + hasErrors() : boolean
+}
+class ValidationError <<record>> {
+  reason
+  expectedPattern
+  hint
+  severity : Severity
+}
+class Feature {
+  + title() : String
+  + background() : Optional<Background>
+  + scenarios() : List<Scenario>
+  + fileName(format) : String
+}
+class Background
+class Scenario {
+  + title() : String
+  + tags() : List<String>
+  + kind() : ScenarioKind
+  + steps() : List<Step>
+}
+class ScenarioOutline {
+  + examples() : ExamplesTable
+}
+class ExamplesTable <<record>> {
+  header
+  rows
+}
+class Step {
+  + keyword() : StepKeyword
+  + text() : String
+  + displayKeyword(previous) : StepKeyword
+}
+Requirement <|-- EarsRequirement
+Requirement <|-- UserStory
+Requirement <|-- FreeTextRequirement
+EarsRequirement *-- "1..*" Clause
+UserStory *-- "0..*" AcceptanceCriterion
+FreeTextRequirement --> "0..1" EarsRequirement : normalized into
+ErrorReport o-- "0..*" ValidationError
+ValidationError --> "1" Requirement
+Feature *-- "1..*" Scenario
+Feature *-- "0..1" Background
+Scenario <|-- ScenarioOutline
+ScenarioOutline *-- "1" ExamplesTable
+Scenario *-- "1..*" Step
+Background *-- "1..*" Step
+Scenario --> "1" Requirement : derived from
+Step --> "0..1" Clause : derived from
+@enduml

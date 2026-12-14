@@ -31,7 +31,7 @@ CSE 443 Object-Oriented Analysis and Design term project, Gebze Technical Univer
 | # | Deliverable | Location | Status |
 | --- | --- | --- | --- |
 | 1 | Requirements Analysis Document (RAD) | [`docs/deliverable1-rad/`](docs/deliverable1-rad/) | Submitted 30 Oct 2026 (tag `v0.1-rad`); Issue 1.1 revised after the instructor's review, 18 Nov 2026 |
-| 2 | System Design Document (SDD) | `docs/` | Planned |
+| 2 | Software Design Document (SDD) | [`docs/deliverable2-sdd/`](docs/deliverable2-sdd/) | In review, due 20 Dec 2026 |
 | 3 | Software Test Document (STD) | `docs/` | Planned |
 | 4 | Implementation and presentation | `src/`, `docs/` | Planned |
 
@@ -41,6 +41,7 @@ CSE 443 Object-Oriented Analysis and Design term project, Gebze Technical Univer
 .
 ├── docs/
 │   ├── deliverable1-rad/   RAD (.docx and .pdf)
+│   ├── deliverable2-sdd/   SDD (.docx and .pdf) and its diagrams
 │   └── diagrams/           PlantUML sources and images of all RAD figures
 ├── samples/                Example requirement files used in the RAD scenarios
 │   └── expected/           Expected generator output for the samples

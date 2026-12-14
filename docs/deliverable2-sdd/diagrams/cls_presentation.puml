@@ -1,0 +1,45 @@
+@startuml
+!include skin.iuml
+hide circle
+skinparam nodesep 15
+skinparam ranksep 45
+package "cli" {
+  class CommandLineInterface <<boundary>> {
+    + run(args : String[]) : int
+  }
+  class CommandParser {
+    + parse(args) : GenerationSession
+  }
+  class PreviewView <<boundary>> {
+    + show(features, summary)
+  }
+  class ErrorReportView <<boundary>> {
+    + show(report)
+    + save(report, path)
+  }
+}
+package "gui" {
+  class GraphicalInterface <<boundary>> {
+    + start()
+  }
+  class GenerationWorker {
+    # doInBackground()
+    # done()
+  }
+}
+package "control" {
+  interface UserInteraction <<interface>>
+  class GenerationControl <<control>>
+  class ExportControl <<control>>
+}
+CommandLineInterface ..|> UserInteraction
+GraphicalInterface ..|> UserInteraction
+CommandLineInterface *-- CommandParser
+CommandLineInterface *-- PreviewView
+CommandLineInterface *-- ErrorReportView
+GraphicalInterface ..> GenerationWorker : creates
+CommandLineInterface --> GenerationControl
+CommandLineInterface --> ExportControl
+GenerationWorker --> GenerationControl
+GraphicalInterface --> ExportControl
+@enduml
