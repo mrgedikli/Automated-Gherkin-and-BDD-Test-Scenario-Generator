@@ -1,0 +1,36 @@
+@startuml
+!include skin.iuml
+autonumber
+hide footbox
+participant ":ExportControl" as EC <<control>>
+participant ":FormatterFactory" as FF
+participant ":FeatureFormatter" as FMT
+participant ":UserInteraction" as UI <<boundary>>
+participant ":SafeFileWriter" as W
+participant ":File system" as FS
+[-> EC : export(features, format, directory)
+EC -> FF : create(format)
+FF --> EC : formatter
+loop for each Feature, in input order
+  EC -> FMT : render(feature)
+  FMT --> EC : content
+  opt target file exists
+    EC -> UI : confirmOverwrite(path)
+    UI --> EC : answer
+  end
+  opt new file, or overwrite confirmed
+    EC -> W : write(path, content)
+    W -> FS : create temporary file in the same directory
+    W -> FS : write content
+    alt success
+      W -> FS : atomic move to the target name
+      W --> EC : done
+    else I/O error
+      W -> FS : delete temporary file
+      W --> EC : IOException
+      note over EC : stop exporting, keep the files\nalready written, report path and cause
+    end
+  end
+end
+[<-- EC : ExportResult
+@enduml

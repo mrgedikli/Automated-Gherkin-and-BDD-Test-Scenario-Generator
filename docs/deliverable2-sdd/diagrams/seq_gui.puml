@@ -1,0 +1,24 @@
+@startuml
+!include skin.iuml
+autonumber
+hide footbox
+actor "Test Engineer" as TE
+participant ":GraphicalInterface\n(event thread)" as GUI <<boundary>>
+participant ":GenerationWorker\n(background thread)" as W
+participant ":GenerationControl" as GC <<control>>
+TE -> GUI : press Generate
+GUI -> GUI : disable Generate button
+GUI ->> W : execute()
+activate W
+W -> GC : generate(session, file)
+GC -> W : acceptNormalization(original, normalized)
+W -> GUI : invokeAndWait: show dialog
+GUI -> TE : normalization dialog
+TE --> GUI : accept / reject
+GUI --> W : answer
+W --> GC : answer
+GC --> W : GenerationResult
+W ->> GUI : done()
+deactivate W
+GUI -> TE : preview, summary, error report tab
+@enduml
