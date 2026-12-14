@@ -8,7 +8,7 @@ import java.util.List;
 interface RequirementAdapter {
     record StepNode(StepKeyword keyword, String text, Clause source) {}
     record ScenarioNode(Requirement source, String title, List<StepNode> steps) {}
-    record FeatureNode(String name, List<ScenarioNode> scenarios) {}
+    record FeatureNode(String name, String description, List<ScenarioNode> scenarios) {}
 
     FeatureNode toSyntaxTree();
 }
