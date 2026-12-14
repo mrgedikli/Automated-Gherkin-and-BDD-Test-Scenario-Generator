@@ -28,12 +28,12 @@ class ValidationControl <<control>>
 interface NormalizationDialog <<interface>>
 class FreeTextRequirement <<entity>>
 
-NormalizationControl --> LlmServiceGateway
-NormalizationControl --> ConsentStore
-NormalizationControl --> ValidationControl : <<include UC-4>>
-NormalizationControl --> NormalizationDialog
-NormalizationControl --> FreeTextRequirement
+NormalizationControl ..> LlmServiceGateway
+NormalizationControl ..> ConsentStore
+NormalizationControl ..> ValidationControl : validates candidate (UC-4)
+NormalizationControl ..> NormalizationDialog
+NormalizationControl ..> FreeTextRequirement
 LlmServiceGateway <|.. HttpLlmServiceGateway
-HttpLlmServiceGateway --> LlmSettings
+HttpLlmServiceGateway -- LlmSettings
 HttpLlmServiceGateway ..> LlmUnavailableException : throws
 @enduml
