@@ -51,8 +51,8 @@ class GenerationSession <<entity>> {
 GenerationControl ..> GenerationResult : creates
 GenerationResult *-- Summary
 ExportControl ..> ExportResult : creates
-GenerationControl --> GenerationSession
-ExportControl --> UserInteraction
+GenerationControl -- GenerationSession
+ExportControl ..> UserInteraction
 GenerationControl ..> ConfigurationLoader
 Summary -[hidden]down- ExportControl
 @enduml

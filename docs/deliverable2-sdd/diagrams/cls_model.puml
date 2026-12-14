@@ -17,6 +17,7 @@ class EarsRequirement {
   + clauses() : List<Clause>
   + patterns() : Set<EarsPattern>
   + isCompound() : boolean
+  + subject() : String
 }
 class UserStory {
   + role() : String
@@ -77,15 +78,15 @@ Requirement <|-- UserStory
 Requirement <|-- FreeTextRequirement
 EarsRequirement *-- "1..*" Clause
 UserStory *-- "0..*" AcceptanceCriterion
-FreeTextRequirement --> "0..1" EarsRequirement : normalized into
+FreeTextRequirement -- "0..1" EarsRequirement : normalized into
 ErrorReport o-- "0..*" ValidationError
-ValidationError --> "1" Requirement
+ValidationError -- "1" Requirement
 Feature *-- "1..*" Scenario
 Feature *-- "0..1" Background
 Scenario <|-- ScenarioOutline
 ScenarioOutline *-- "1" ExamplesTable
 Scenario *-- "1..*" Step
 Background *-- "1..*" Step
-Scenario --> "1" Requirement : derived from
-Step --> "0..1" Clause : derived from
+Scenario -- "1" Requirement : derived from
+Step -- "0..1" Clause : derived from
 @enduml

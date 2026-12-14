@@ -27,9 +27,9 @@ class FreeTextHandler
 class UserStoryHandler
 class PatternHandler
 class ResponseClauseHandler
-ValidationControl --> RequirementHandler : first handler
+ValidationControl -- RequirementHandler : first handler
 ValidationControl ..> PipelineContext : creates
-RequirementHandler --> "0..1" RequirementHandler : next
+RequirementHandler -- "0..1" RequirementHandler : next
 RequirementHandler <|-- TokenizationHandler
 RequirementHandler <|-- ParsingHandler
 RequirementHandler <|-- DuplicateIdHandler

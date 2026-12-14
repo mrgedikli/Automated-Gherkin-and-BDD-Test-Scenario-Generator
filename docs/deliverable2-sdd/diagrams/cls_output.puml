@@ -24,8 +24,8 @@ class OutputFile <<entity>> {
   format : OutputFormat
 }
 class ExportControl <<control>>
-ExportControl --> FormatterFactory
-ExportControl --> SafeFileWriter
+ExportControl ..> FormatterFactory
+ExportControl ..> SafeFileWriter
 ExportControl ..> OutputFile : creates
 FormatterFactory ..> FeatureFormatter : creates
 FeatureFormatter <|.. GherkinFormatter
