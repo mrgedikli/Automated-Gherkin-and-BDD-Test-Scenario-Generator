@@ -5,8 +5,10 @@ import java.nio.file.*;
 
 public final class SafeFileWriter {
     public void write(Path path, String content) throws IOException {
-        Files.createDirectories(path.getParent());
-        Path temporary = Files.createTempFile(path.getParent(), ".gherkingen-", ".tmp");
+        // A bare file name such as "errors.txt" has no parent until it is made absolute.
+        Path directory = path.toAbsolutePath().getParent();
+        Files.createDirectories(directory);
+        Path temporary = Files.createTempFile(directory, ".gherkingen-", ".tmp");
         try {
             Files.writeString(temporary, content);
             Files.move(temporary, path, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);

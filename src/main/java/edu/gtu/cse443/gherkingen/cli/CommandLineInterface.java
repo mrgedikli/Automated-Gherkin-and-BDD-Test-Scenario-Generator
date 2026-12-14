@@ -5,6 +5,7 @@ import edu.gtu.cse443.gherkingen.control.GenerationControl;
 import edu.gtu.cse443.gherkingen.model.InputFormat;
 import edu.gtu.cse443.gherkingen.model.OutputFormat;
 import edu.gtu.cse443.gherkingen.model.ScenarioKind;
+import edu.gtu.cse443.gherkingen.output.ErrorReportFormatter;
 import edu.gtu.cse443.gherkingen.output.GherkinFormatter;
 import picocli.CommandLine;
 import picocli.CommandLine.*;
@@ -12,8 +13,10 @@ import picocli.CommandLine.*;
 import java.io.*;
 import java.nio.charset.CharacterCodingException;
 import java.nio.file.AccessDeniedException;
+import java.nio.file.Files;
 import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
+import java.util.Arrays;
 import java.util.Locale;
 import java.util.concurrent.Callable;
 
@@ -43,10 +46,14 @@ public final class CommandLineInterface {
         @Parameters(index = "0", paramLabel = "<file>") Path input;
         @Option(names = "--in", defaultValue = "auto", description = "Input format (auto, ears, story, text).")
         String inputFormat;
-        @Option(names = "--out", defaultValue = "gherkin", description = "Output format (gherkin).")
+        @Option(names = "--out", defaultValue = "gherkin",
+                description = "Output format (gherkin, markdown, json).")
         String outputFormat;
         @Option(names = {"-o", "--output-dir"}, defaultValue = "features", description = "Output directory.")
         Path directory;
+        @Option(names = "--report", paramLabel = "<file>", description = "Also save the error report to a file.")
+        Path reportFile;
+
         @Option(names = "--preview-only", description = "Preview without writing files.")
         boolean previewOnly;
         @Option(names = "--negative", description = "Also generate negative scenarios for eligible EARS requirements.")
@@ -65,8 +72,15 @@ public final class CommandLineInterface {
                 case "text" -> InputFormat.FREE_TEXT;
                 default -> null;
             };
-            if ((format == null && !selected.equals("auto")) || !"gherkin".equalsIgnoreCase(outputFormat)) {
-                err.println("INPUT ERROR: supported formats are --in auto|ears|story|text and --out gherkin");
+            OutputFormat output = Arrays.stream(OutputFormat.values())
+                    .filter(value -> value.name().equalsIgnoreCase(outputFormat)).findFirst().orElse(null);
+            if ((format == null && !selected.equals("auto")) || output == null) {
+                err.println("INPUT ERROR: supported formats are --in auto|ears|story|text"
+                        + " and --out gherkin|markdown|json");
+                return 2;
+            }
+            if (reportFile != null && isInput(reportFile)) {
+                err.println("INPUT ERROR: the error report would overwrite the requirements file " + input);
                 return 2;
             }
             GenerationControl.GenerationResult result;
@@ -78,17 +92,26 @@ public final class CommandLineInterface {
             }
             out.printf("Reading %s ... %d requirements%n", input, result.read());
             if (!result.report().isEmpty()) {
-                out.println("ERROR REPORT");
-                for (var error : result.report().entries()) {
-                    out.printf("Line %d %s %s: %s%n  %s%n  expected: %s%n  hint: %s%n",
-                            error.lineNumber(), error.requirementId(),
-                            error.isError() ? "INPUT ERROR" : "WARNING", error.reason(),
-                            error.requirementText(), error.expectedPattern(), error.hint());
+                out.print(new ErrorReportFormatter().render(result.report()));
+            }
+            var export = new ExportControl();
+            boolean reportFailed = false;
+            if (reportFile != null) {
+                if (result.report().isEmpty()) {
+                    out.println("No errors: no error report was written.");
+                } else {
+                    try {
+                        export.saveReport(result.report(), reportFile);
+                        out.println("Report saved to " + reportFile);
+                    } catch (IOException e) {
+                        err.println("INPUT ERROR: cannot write " + reportFile + ": " + explain(e));
+                        reportFailed = true;
+                    }
                 }
             }
-            var formatter = new GherkinFormatter();
-            var previews = result.features().stream().map(formatter::render).toList();
-            previews.forEach(out::print);
+            // The preview is always Gherkin, whatever format is exported (FR-42).
+            var gherkin = new GherkinFormatter();
+            result.features().forEach(feature -> out.print(gherkin.render(feature)));
             int count = result.features().stream().mapToInt(f -> f.scenarios().size()).sum();
             out.printf("Summary: %d read | %d valid | %d invalid | 0 normalized | %d scenarios%n",
                     result.read(), result.valid(), result.read() - result.valid(), count);
@@ -97,21 +120,33 @@ public final class CommandLineInterface {
                         .filter(scenario -> scenario.kind() == ScenarioKind.NEGATIVE).count();
                 out.printf("  positive: %d | negative: %d%n", count - negativeCount, negativeCount);
             }
+            for (var feature : result.features()) {
+                feature.background().ifPresent(background -> out.printf(
+                        "Background created for feature \"%s\" (%d %s)%n", feature.title(),
+                        background.steps().size(), background.steps().size() == 1 ? "step" : "steps"));
+            }
             if (!previewOnly) {
-                var export = new ExportControl();
-                for (int i = 0; i < result.features().size(); i++) {
-                    var feature = result.features().get(i);
-                    Path target = directory.resolve(feature.fileName(OutputFormat.GHERKIN));
+                for (var feature : result.features()) {
+                    Path target = directory.resolve(feature.fileName(output));
                     try {
-                        boolean written = export.export(feature, previews.get(i), directory, this::confirmOverwrite);
-                        out.println((written ? "Written: " : "Skipped: ") + target);
+                        var written = export.export(feature, output, directory, this::confirmOverwrite);
+                        out.println((written.isPresent() ? "Written: " : "Skipped: ") + target);
                     } catch (IOException e) {
                         err.println("INPUT ERROR: cannot write " + target + ": " + e.getMessage());
                         return 2;
                     }
                 }
             }
+            if (reportFailed) return 2;
             return result.report().hasErrors() ? 1 : 0;
+        }
+
+        private boolean isInput(Path path) {
+            try {
+                return Files.exists(path) && Files.exists(input) && Files.isSameFile(path, input);
+            } catch (IOException e) {
+                return false;
+            }
         }
 
         private String explain(IOException e) {

@@ -25,16 +25,18 @@ class NegativeScenarioCliTest {
         Path path = temp.resolve("account_security.feature");
         String content = Files.readString(path);
         assertTrue(content.contains("""
+                  Background:
+                    Given the account is active
+                """));
+        assertTrue(content.contains("""
                   @REQ-7 @negative
                   Scenario: The user enters a wrong password - negative
-                    Given the account is active
                     When the condition "the user enters a wrong password" is not met
                     Then the system does not display an error message
                 """));
         assertTrue(content.contains("""
                   @REQ-9 @negative
                   Scenario: The user enters a wrong password three times - negative
-                    Given the account is active
                     When the condition "the user enters a wrong password three times" is not met
                     Then the system does not lock the account
                 """));

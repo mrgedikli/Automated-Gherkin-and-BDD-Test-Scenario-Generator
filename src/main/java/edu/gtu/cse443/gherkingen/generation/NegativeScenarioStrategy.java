@@ -1,7 +1,5 @@
 package edu.gtu.cse443.gherkingen.generation;
 
-import edu.gtu.cse443.gherkingen.generation.RequirementAdapter.ScenarioNode;
-import edu.gtu.cse443.gherkingen.generation.RequirementAdapter.StepNode;
 import edu.gtu.cse443.gherkingen.model.ClauseKind;
 import edu.gtu.cse443.gherkingen.model.EarsRequirement;
 import edu.gtu.cse443.gherkingen.model.Scenario;
@@ -30,6 +28,7 @@ final class NegativeScenarioStrategy implements ScenarioStrategy {
         StepNode firstCondition = conditions.get(0);
         ScenarioBuilder builder = ScenarioBuilder.forRequirement(requirement)
                 .title(node.title() + " - negative").kind(ScenarioKind.NEGATIVE);
+        node.tags().forEach(builder::tag);
         for (StepNode step : node.steps()) {
             if (step == firstCondition) {
                 builder.step(firstCondition.keyword(), unmetCondition(conditions), firstCondition.source());
