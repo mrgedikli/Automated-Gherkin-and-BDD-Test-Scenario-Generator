@@ -1,5 +1,7 @@
 # Automated Gherkin & BDD Test Scenario Generator
 
+<img src="docs/brand/curatores-emblem.png" alt="CURATORES emblem" width="128" align="right">
+
 A developer tool that reads software requirements written as **EARS** sentences or **user stories** and translates them into **Gherkin** feature files (Given / When / Then) for Behavior-Driven Development. Free-text requirements can optionally be rewritten as EARS sentences by an external LLM service.
 
 ```text
@@ -19,6 +21,9 @@ Output (user_login.feature)
 CSE 443 Object-Oriented Analysis and Design term project, Gebze Technical University, Fall 2026.
 
 ## Team CURATORES
+
+*Curatores* is Latin for "those who take care"; in Rome it named the officials who looked after public
+works. The emblem's three columns stand for the three of us, the green mark for a passed test.
 
 | Name | Student ID |
 | --- | --- |
@@ -108,6 +113,19 @@ java -jar target/gherkingen.jar gui
 Choose a requirements file, press **Generate**, review the preview and the error report, then press
 **Export**. The same result can be exported again in another format.
 
+The window opens after a short welcome screen and has a dark theme under **View**. Run the program
+without arguments in a terminal for a welcome and the first commands.
+
+## Cucumber tests
+
+`mvn verify` runs Cucumber in two ways and leaves an HTML report for each in `target/cucumber/`:
+
+- [`generator.feature`](src/test/resources/acceptance/generator.feature) describes what the generated
+  files must contain.
+- Every `.feature` file generated from the samples is run, and each scenario and example row is counted.
+  The steps accept anything, because there is no application behind the sample requirements: this shows
+  that Cucumber can execute the files, not that a system behaves.
+
 ## LLM normalization of free text
 
 Free-text requirements are rejected unless normalization is switched on (`--llm`, or the check box in the
@@ -139,8 +157,9 @@ sent. Without `--llm` nothing leaves the computer.
 | --- | --- | --- |
 | picocli | Command line | Apache 2.0 |
 | Jackson | JSON | Apache 2.0 |
+| FlatLaf | Look of the window | Apache 2.0 |
 | JUnit 5, JaCoCo | Tests and coverage only | EPL 2.0 |
-| Cucumber Gherkin parser | Tests only | MIT |
+| Cucumber (Java, Gherkin parser) | Tests only | MIT |
 
 ## Sample inputs
 

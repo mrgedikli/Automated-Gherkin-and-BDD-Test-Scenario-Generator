@@ -49,14 +49,14 @@ How each requirement of RAD Issue 1.1 (Sections 3.2 and 3.3) is covered by the c
 | NFR-19 | Tested | Java 17, Maven | CI |
 | NFR-20, NFR-21 | By design, checked by reading the code | input, generation and llm packages | Design review |
 | NFR-22, NFR-23 | Checked by hand | Repository; UTF-8 reader | - |
-| NFR-24 | Tested | GherkinFormatter | Output parsed with the Cucumber parser |
+| NFR-24 | Tested | GherkinFormatter | CucumberTest runs the generated files |
 | NFR-25 | Tested | CommandLineInterface | GherkinGenTest, LlmCliTest |
 | NFR-26 | Tested | gherkingen-output.schema.json | OutputFormatCliTest |
 | NFR-27 | Tested | LlmSetup, HttpLlmServiceGateway | LlmCliTest.theKeyNeverAppearsInOutputOrFiles |
 | NFR-28 | Tested | gui package | GraphicalInterfaceTest |
 | NFR-29 | Checked by hand | Shaded JAR, README, samples/ | CI |
 | NFR-30 | Checked by hand | gherkingen gui | Manual |
-| NFR-31 | Checked by hand (note 6) | picocli, Jackson (Apache 2.0) | - |
+| NFR-31 | Checked by hand (note 6) | picocli, Jackson, FlatLaf (Apache 2.0) | - |
 | NFR-32 | Tested | Gateway is created only with --llm | LlmCliTest.withoutTheOptionNothingIsSent |
 | NFR-33 | Tested | ConsentStore, NormalizationControl | LlmCliTest |
 
