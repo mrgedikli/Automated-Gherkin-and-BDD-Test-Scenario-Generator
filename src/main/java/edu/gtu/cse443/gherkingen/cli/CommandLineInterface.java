@@ -2,6 +2,7 @@ package edu.gtu.cse443.gherkingen.cli;
 
 import edu.gtu.cse443.gherkingen.control.ExportControl;
 import edu.gtu.cse443.gherkingen.control.GenerationControl;
+import edu.gtu.cse443.gherkingen.model.InputFormat;
 import edu.gtu.cse443.gherkingen.model.OutputFormat;
 import edu.gtu.cse443.gherkingen.output.GherkinFormatter;
 import picocli.CommandLine;
@@ -9,9 +10,10 @@ import picocli.CommandLine.*;
 
 import java.io.*;
 import java.nio.file.Path;
+import java.util.Locale;
 import java.util.concurrent.Callable;
 
-@Command(name = "gherkingen", description = "Generate Gherkin scenarios from EARS requirements.",
+@Command(name = "gherkingen", description = "Generate Gherkin scenarios from EARS requirements and user stories.",
         subcommands = CommandLineInterface.Generate.class)
 public final class CommandLineInterface {
     @Option(names = {"-h", "--help"}, usageHelp = true, description = "Show help.")
@@ -35,7 +37,7 @@ public final class CommandLineInterface {
     static final class Generate implements Callable<Integer> {
         @Spec Model.CommandSpec spec;
         @Parameters(index = "0", paramLabel = "<file>") Path input;
-        @Option(names = "--in", defaultValue = "ears", description = "Input format (ears).")
+        @Option(names = "--in", defaultValue = "auto", description = "Input format (auto, ears, story, text).")
         String inputFormat;
         @Option(names = "--out", defaultValue = "gherkin", description = "Output format (gherkin).")
         String outputFormat;
@@ -50,13 +52,20 @@ public final class CommandLineInterface {
         public Integer call() {
             PrintWriter out = spec.commandLine().getOut();
             PrintWriter err = spec.commandLine().getErr();
-            if (!"ears".equalsIgnoreCase(inputFormat) || !"gherkin".equalsIgnoreCase(outputFormat)) {
-                err.println("INPUT ERROR: supported formats are --in ears --out gherkin");
+            String selected = inputFormat.toLowerCase(Locale.ROOT);
+            InputFormat format = switch (selected) {
+                case "ears" -> InputFormat.EARS;
+                case "story" -> InputFormat.USER_STORY;
+                case "text" -> InputFormat.FREE_TEXT;
+                default -> null;
+            };
+            if ((format == null && !selected.equals("auto")) || !"gherkin".equalsIgnoreCase(outputFormat)) {
+                err.println("INPUT ERROR: supported formats are --in auto|ears|story|text and --out gherkin");
                 return 2;
             }
             GenerationControl.GenerationResult result;
             try {
-                result = new GenerationControl().generate(input);
+                result = new GenerationControl().generate(input, format);
             } catch (IOException e) {
                 err.println("INPUT ERROR: cannot read " + input + ": " + e.getMessage());
                 return 2;

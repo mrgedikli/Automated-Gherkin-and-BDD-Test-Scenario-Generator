@@ -5,6 +5,7 @@ import edu.gtu.cse443.gherkingen.input.RequirementsFileReader;
 import edu.gtu.cse443.gherkingen.input.ValidationControl;
 import edu.gtu.cse443.gherkingen.model.ErrorReport;
 import edu.gtu.cse443.gherkingen.model.Feature;
+import edu.gtu.cse443.gherkingen.model.InputFormat;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.List;
@@ -13,7 +14,11 @@ public final class GenerationControl {
     public record GenerationResult(int read, int valid, List<Feature> features, ErrorReport report) {}
 
     public GenerationResult generate(Path input) throws IOException {
-        var rows = new RequirementsFileReader().read(input);
+        return generate(input, null);
+    }
+
+    public GenerationResult generate(Path input, InputFormat inputFormat) throws IOException {
+        var rows = new RequirementsFileReader().read(input, inputFormat);
         var validation = new ValidationControl().validate(rows);
         var features = new ScenarioGenerator().generate(validation.valid());
         return new GenerationResult(rows.size(), validation.valid().size(), features, validation.report());

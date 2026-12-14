@@ -50,7 +50,7 @@ CSE 443 Object-Oriented Analysis and Design term project, Gebze Technical Univer
 └── pom.xml                 Maven build
 ```
 
-The packages follow the SDD. The current CLI supports EARS input and positive Gherkin scenarios.
+The packages follow the SDD. The current CLI generates positive Gherkin scenarios from EARS requirements and user stories.
 
 | Package | Responsibility |
 | --- | --- |
@@ -72,9 +72,13 @@ mvn verify
 java -jar target/gherkingen.jar generate --help
 java -jar target/gherkingen.jar generate samples/login.txt --in ears --preview-only
 java -jar target/gherkingen.jar generate samples/login.txt --in ears -o features
+java -jar target/gherkingen.jar generate samples/cart.txt --in story -o features
 ```
 
-The last command writes six scenarios to `features/user_login.feature`. The default output
+The login example writes six scenarios to `features/user_login.feature`. The cart example writes
+five scenarios across three feature files. Omit `--in` to detect the format of each requirement.
+Acceptance criteria go directly below a user story as Given, When, Then and And lines.
+The default output
 directory is `features`. Existing files require confirmation and are skipped without a console.
 Exit codes are 0 for success, 1 for invalid requirements (valid lines are still processed)
 and 2 for usage or file errors. Try `samples/payment.txt` to see the validation report.

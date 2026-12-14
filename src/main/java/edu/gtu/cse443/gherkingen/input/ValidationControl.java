@@ -9,10 +9,11 @@ import java.util.regex.Pattern;
 
 /** Each chain runs once per line. Only IDs and the report are shared across lines. */
 public final class ValidationControl {
-    public record ValidationResult(List<EarsRequirement> valid, ErrorReport report) {}
+    public record ValidationResult(List<Requirement> valid, ErrorReport report) {}
 
     private static final Pattern SHALL = Pattern.compile("(?i)\\bshall\\s+\\S");
     private final EarsParser parser = new EarsParser();
+    private final UserStoryParser storyParser = new UserStoryParser();
 
     private static final class PipelineContext {
         final RawRequirement raw;
@@ -44,19 +45,25 @@ public final class ValidationControl {
     public ValidationResult validate(List<RawRequirement> rows) {
         Map<String, Integer> seen = new HashMap<>();
         ErrorReport report = new ErrorReport(Instant.now());
-        List<EarsRequirement> valid = new ArrayList<>();
+        List<Requirement> valid = new ArrayList<>();
         RequirementHandler tokenize = c -> {
-            c.tokens = parser.tokenize(c.raw.text());
+            if (c.raw.format() == InputFormat.EARS) {
+                c.tokens = parser.tokenize(c.raw.text());
+            }
             return null;
         };
         RequirementHandler chain = tokenize.then(c -> {
-            c.requirement = parser.parse(c.raw, c.tokens);
+            c.requirement = switch (c.raw.format()) {
+                case EARS -> parser.parse(c.raw, c.tokens);
+                case USER_STORY -> storyParser.parse(c.raw);
+                case FREE_TEXT -> new FreeTextRequirement(c.raw.id(), c.raw.text(), c.raw.line(), c.raw.feature());
+            };
             return null;
         }).then(c -> {
             Integer first = seen.putIfAbsent(c.raw.id(), c.raw.line());
             return first == null ? null : c.reject("duplicate requirement ID (first used on line " + first + ")",
                     "unique ID: requirement", "Choose a different ID.");
-        }).then(this::checkPattern).then(this::checkResponse);
+        }).then(this::checkFormat);
 
         for (RawRequirement row : rows) {
             PipelineContext context = new PipelineContext(row);
@@ -65,10 +72,31 @@ public final class ValidationControl {
                 report.add(error);
             } else {
                 context.requirement.markValid();
-                valid.add((EarsRequirement) context.requirement);
+                valid.add(context.requirement);
             }
         }
         return new ValidationResult(List.copyOf(valid), report);
+    }
+
+    private ValidationError checkFormat(PipelineContext context) {
+        return switch (context.raw.format()) {
+            case EARS -> {
+                ValidationError error = checkPattern(context);
+                yield error == null ? checkResponse(context) : error;
+            }
+            case USER_STORY -> checkStory(context, (UserStory) context.requirement);
+            case FREE_TEXT -> context.reject("free text requires LLM normalization",
+                    "EARS or " + UserStoryParser.TEMPLATE, "Rewrite the requirement in a supported format.");
+        };
+    }
+
+    private ValidationError checkStory(PipelineContext context, UserStory story) {
+        if (!story.isComplete()) {
+            return context.reject("incomplete user story", UserStoryParser.TEMPLATE, "Provide a role and a goal.");
+        }
+        String error = storyParser.readCriteria(context.raw, story);
+        return error == null ? null : context.reject(error, UserStoryParser.CRITERION,
+                "Complete each criterion with a Then step and place And after a step.");
     }
 
     private ValidationError checkPattern(PipelineContext c) {
