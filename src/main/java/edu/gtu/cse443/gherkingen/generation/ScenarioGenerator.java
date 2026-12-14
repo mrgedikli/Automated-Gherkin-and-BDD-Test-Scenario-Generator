@@ -4,20 +4,48 @@ import edu.gtu.cse443.gherkingen.model.*;
 import java.util.*;
 
 public final class ScenarioGenerator {
-    public List<Feature> generate(List<EarsRequirement> requirements) {
-        Map<String, List<Scenario>> groups = new LinkedHashMap<>();
-        for (EarsRequirement requirement : requirements) {
-            var feature = new EarsRequirementAdapter(requirement).toSyntaxTree();
-            var scenarios = groups.computeIfAbsent(feature.name(), name -> new ArrayList<>());
+    private record FeatureGroup(String name, String description, List<Scenario> scenarios) {}
+
+    public List<Feature> generate(List<? extends Requirement> requirements) {
+        Map<Object, FeatureGroup> groups = new LinkedHashMap<>();
+        for (Requirement requirement : requirements) {
+            var feature = adapterFor(requirement).toSyntaxTree();
+            Object key = requirement instanceof UserStory ? requirement : feature.name();
+            var group = groups.computeIfAbsent(key,
+                    ignored -> new FeatureGroup(feature.name(), feature.description(), new ArrayList<>()));
+            Set<String> storyTitles = new HashSet<>();
             for (var node : feature.scenarios()) {
-                var builder = ScenarioBuilder.forRequirement(node.source()).title(node.title());
+                String title = node.title();
+                for (int suffix = 2; !storyTitles.add(title); suffix++) {
+                    title = node.title() + " " + suffix;
+                }
+                var builder = ScenarioBuilder.forRequirement(node.source()).title(title);
                 for (var step : node.steps()) {
                     builder.step(step.keyword(), step.text(), step.source());
                 }
-                scenarios.add(builder.build());
+                group.scenarios().add(builder.build());
             }
             requirement.markTranslated();
         }
-        return groups.entrySet().stream().map(e -> new Feature(e.getKey(), "", e.getValue())).toList();
+        List<Feature> features = new ArrayList<>();
+        Set<String> fileNames = new HashSet<>();
+        for (FeatureGroup group : groups.values()) {
+            Feature feature = new Feature(group.name(), group.description(), group.scenarios());
+            for (int suffix = 2; !fileNames.add(feature.fileName(OutputFormat.GHERKIN)); suffix++) {
+                feature = new Feature(group.name() + " " + suffix, group.description(), group.scenarios());
+            }
+            features.add(feature);
+        }
+        return List.copyOf(features);
+    }
+
+    private RequirementAdapter adapterFor(Requirement requirement) {
+        if (requirement instanceof EarsRequirement ears) {
+            return new EarsRequirementAdapter(ears);
+        }
+        if (requirement instanceof UserStory story) {
+            return new UserStoryAdapter(story);
+        }
+        throw new IllegalArgumentException("Unsupported requirement format: " + requirement.inputFormat());
     }
 }
