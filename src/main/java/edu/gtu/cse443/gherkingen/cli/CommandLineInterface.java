@@ -6,7 +6,6 @@ import edu.gtu.cse443.gherkingen.control.GenerationControl;
 import edu.gtu.cse443.gherkingen.control.GenerationResult;
 import edu.gtu.cse443.gherkingen.control.LlmSetup;
 import edu.gtu.cse443.gherkingen.control.UserInteraction;
-import edu.gtu.cse443.gherkingen.gui.GraphicalInterface;
 import edu.gtu.cse443.gherkingen.input.RequirementsFile;
 import edu.gtu.cse443.gherkingen.llm.NormalizationControl;
 import edu.gtu.cse443.gherkingen.model.Feature;
@@ -32,14 +31,28 @@ import picocli.CommandLine;
 
 @Command(name = "gherkingen", description = "Generate Gherkin scenarios from EARS requirements and user stories.")
 public final class CommandLineInterface {
+    /** Opens the graphical interface and returns when it is closed; given by the caller, so cli does not depend on gui. */
+    @FunctionalInterface
+    public interface Window {
+        void openAndWait() throws InterruptedException;
+    }
+
     /** What the program takes from its surroundings; tests replace it. */
-    public record Context(LlmSetup llm, Function<PrintWriter, UserInteraction> user, boolean welcome) {
+    public record Context(LlmSetup llm, Function<PrintWriter, UserInteraction> user, boolean welcome, Window window) {
         public Context(LlmSetup llm, Function<PrintWriter, UserInteraction> user) {
             this(llm, user, false);
         }
 
+        public Context(LlmSetup llm, Function<PrintWriter, UserInteraction> user, boolean welcome) {
+            this(llm, user, welcome, null);
+        }
+
         public static Context system() {
-            return new Context(LlmSetup.system(), ConsoleInteraction::new, Terminal.isInteractive());
+            return system(null);
+        }
+
+        public static Context system(Window window) {
+            return new Context(LlmSetup.system(), ConsoleInteraction::new, Terminal.isInteractive(), window);
         }
     }
 
@@ -104,13 +117,13 @@ public final class CommandLineInterface {
 
         @Override
         public Integer call() throws InterruptedException {
-            if (GraphicsEnvironment.isHeadless()) {
+            if (context.window() == null || GraphicsEnvironment.isHeadless()) {
                 spec.commandLine().getErr().println("INPUT ERROR: no display is available for the graphical interface");
                 return 2;
             }
             if (context.welcome()) Banner.full(spec.commandLine().getOut(), Banner.colours(System::getenv));
             // Returns when the window is closed, so that the program does not exit under it.
-            GraphicalInterface.open().await();
+            context.window().openAndWait();
             return 0;
         }
     }
@@ -134,7 +147,7 @@ public final class CommandLineInterface {
             Consumer<String> log = options.verbose ? message -> out.println("[verbose] " + message) : message -> {};
             GenerationSession session;
             try {
-                session = options.session();
+                session = options.parse();
             } catch (IllegalArgumentException e) {
                 err.println("INPUT ERROR: " + e.getMessage());
                 return 2;

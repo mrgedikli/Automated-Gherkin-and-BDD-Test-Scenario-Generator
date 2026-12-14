@@ -6,5 +6,5 @@ import edu.gtu.cse443.gherkingen.model.Requirement;
 
 /** Builds the requirement object of one input format (NFR-13). */
 interface RequirementParser {
-    Requirement parse(RawRequirement raw, List<String> tokens);
+    Requirement parse(RawRequirement raw, List<Token> tokens);
 }

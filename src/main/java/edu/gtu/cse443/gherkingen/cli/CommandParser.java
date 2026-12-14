@@ -36,7 +36,7 @@ final class CommandParser {
     @Option(names = "--verbose", description = "Log each processing step.")
     boolean verbose;
 
-    GenerationSession session() {
+    GenerationSession parse() {
         String selected = inputFormat.toLowerCase(Locale.ROOT);
         InputFormat format = switch (selected) {
             case "ears" -> InputFormat.EARS;

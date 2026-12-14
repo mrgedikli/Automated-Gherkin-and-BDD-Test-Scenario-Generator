@@ -71,8 +71,6 @@ How each requirement of RAD Issue 1.1 (Sections 3.2 and 3.3) is covered by the c
 
 ## Differences from the SDD
 
-- The tokenizer passes a `List<String>` along the chain; the SDD class diagram shows `List<Token>`.
-- Some method signatures differ from the class diagrams (for example, the control objects also take a logger).
-- All classes of the SDD class diagrams exist. Two operations have other names: `CommandParser.parse` is `session` (picocli parses), `FeatureAssembler.assemble` is `add` and `features`.
-- `ExportControl` can write a finished session again in another format, which the window needs.
-- `gherkingen gui` makes the `cli` package depend on `gui`.
+- Some method signatures differ from the class diagrams (for example, the control objects also take a logger, and `FeatureAssembler.add` also takes the source requirement so that every user story becomes a feature of its own).
+- All classes and operations of the SDD class diagrams exist. `CommandParser.parse` takes no arguments, because picocli fills the options before it is called.
+- The window is opened by the entry point `GherkinGen`, which gives the command line a way to open it; `cli` and `gui` do not depend on each other.

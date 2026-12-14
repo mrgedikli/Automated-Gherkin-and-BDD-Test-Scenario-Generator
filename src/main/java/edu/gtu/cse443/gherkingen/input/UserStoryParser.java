@@ -28,7 +28,7 @@ final class UserStoryParser implements RequirementParser {
     }
 
     @Override
-    public UserStory parse(RawRequirement raw, List<String> tokens) {
+    public UserStory parse(RawRequirement raw, List<Token> tokens) {
         var header = STORY.matcher(raw.text());
         if (!header.matches()) {
             return new UserStory(raw.id(), raw.text(), raw.line(), raw.feature(), "", "", null);

@@ -54,6 +54,6 @@ public final class ScenarioGenerator {
             // A normalized free-text requirement keeps the state NORMALIZED.
             if (requirement.status() == RequirementStatus.VALID) requirement.markTranslated();
         }
-        return assembler.features();
+        return assembler.assemble();
     }
 }
