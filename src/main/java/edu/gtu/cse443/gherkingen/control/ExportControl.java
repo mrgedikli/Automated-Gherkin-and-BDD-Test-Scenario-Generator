@@ -1,29 +1,78 @@
 package edu.gtu.cse443.gherkingen.control;
 
+import edu.gtu.cse443.gherkingen.model.ErrorReport;
+import edu.gtu.cse443.gherkingen.model.Feature;
+import edu.gtu.cse443.gherkingen.model.GenerationSession;
+import edu.gtu.cse443.gherkingen.model.OutputFile;
+import edu.gtu.cse443.gherkingen.model.OutputFormat;
+import edu.gtu.cse443.gherkingen.model.SessionState;
+import edu.gtu.cse443.gherkingen.output.ErrorReportFormatter;
+import edu.gtu.cse443.gherkingen.output.FeatureFormatter;
+import edu.gtu.cse443.gherkingen.output.FormatterFactory;
+import edu.gtu.cse443.gherkingen.output.SafeFileWriter;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.Optional;
-import java.util.function.Predicate;
-import edu.gtu.cse443.gherkingen.model.ErrorReport;
-import edu.gtu.cse443.gherkingen.model.Feature;
-import edu.gtu.cse443.gherkingen.model.OutputFile;
-import edu.gtu.cse443.gherkingen.model.OutputFormat;
-import edu.gtu.cse443.gherkingen.output.ErrorReportFormatter;
-import edu.gtu.cse443.gherkingen.output.FormatterFactory;
-import edu.gtu.cse443.gherkingen.output.SafeFileWriter;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.Consumer;
 
+/** Facade for writing the output files and the error report (UC-5, UC-7, UC-8). */
 public final class ExportControl {
     private final SafeFileWriter writer = new SafeFileWriter();
     private final FormatterFactory formatters = new FormatterFactory();
+    private final UserInteraction user;
+    private final Consumer<String> log;
 
-    /** Writes one feature; the result is empty when the user refuses to overwrite a file. */
-    public Optional<OutputFile> export(Feature feature, OutputFormat format, Path directory,
-                                       Predicate<Path> overwrite) throws IOException {
-        Path target = directory.resolve(feature.fileName(format));
-        if (Files.exists(target) && !overwrite.test(target)) return Optional.empty();
-        writer.write(target, formatters.create(format).render(feature));
-        return Optional.of(new OutputFile(target, format));
+    public ExportControl(UserInteraction user) {
+        this(user, message -> {});
+    }
+
+    public ExportControl(UserInteraction user, Consumer<String> log) {
+        this.user = user;
+        this.log = log;
+    }
+
+    public ExportResult export(GenerationSession session, List<Feature> features, Path directory) {
+        session.moveTo(SessionState.EXPORTING);
+        ExportResult result = export(features, session.outputFormat(), directory, session);
+        session.moveTo(SessionState.FINISHED);
+        return result;
+    }
+
+    /** Stops at the first file that cannot be written; the files written before stay (FR-49). */
+    public ExportResult export(List<Feature> features, OutputFormat format, Path directory) {
+        return export(features, format, directory, null);
+    }
+
+    private ExportResult export(List<Feature> features, OutputFormat format, Path directory,
+                                GenerationSession session) {
+        FeatureFormatter formatter = formatters.create(format);
+        List<OutputFile> written = new ArrayList<>();
+        List<Path> skipped = new ArrayList<>();
+        for (Feature feature : features) {
+            Path target = directory.resolve(feature.fileName(format));
+            if (Files.exists(target) && !confirmed(target, session)) {
+                skipped.add(target);
+                continue;
+            }
+            log.accept("writing " + target);
+            try {
+                writer.write(target, formatter.render(feature));
+            } catch (IOException e) {
+                return new ExportResult(List.copyOf(written), List.copyOf(skipped),
+                        "cannot write " + target + ": " + e.getMessage());
+            }
+            written.add(new OutputFile(target, format));
+        }
+        return new ExportResult(List.copyOf(written), List.copyOf(skipped), null);
+    }
+
+    private boolean confirmed(Path target, GenerationSession session) {
+        if (session != null) session.moveTo(SessionState.WAITING_FOR_CONFIRMATION);
+        boolean answer = user.confirmOverwrite(target);
+        if (session != null) session.moveTo(SessionState.EXPORTING);
+        return answer;
     }
 
     /** Saves the error report to the file the user named (FR-41). */
