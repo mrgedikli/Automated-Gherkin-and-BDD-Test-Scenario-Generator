@@ -4,6 +4,7 @@ import edu.gtu.cse443.gherkingen.control.ExportControl;
 import edu.gtu.cse443.gherkingen.control.GenerationControl;
 import edu.gtu.cse443.gherkingen.model.InputFormat;
 import edu.gtu.cse443.gherkingen.model.OutputFormat;
+import edu.gtu.cse443.gherkingen.model.ScenarioKind;
 import edu.gtu.cse443.gherkingen.output.GherkinFormatter;
 import picocli.CommandLine;
 import picocli.CommandLine.*;
@@ -45,6 +46,8 @@ public final class CommandLineInterface {
         Path directory;
         @Option(names = "--preview-only", description = "Preview without writing files.")
         boolean previewOnly;
+        @Option(names = "--negative", description = "Also generate negative scenarios for eligible EARS requirements.")
+        boolean includeNegative;
         @Option(names = {"-h", "--help"}, usageHelp = true, description = "Show help.")
         boolean help;
 
@@ -65,7 +68,7 @@ public final class CommandLineInterface {
             }
             GenerationControl.GenerationResult result;
             try {
-                result = new GenerationControl().generate(input, format);
+                result = new GenerationControl().generate(input, format, includeNegative);
             } catch (IOException e) {
                 err.println("INPUT ERROR: cannot read " + input + ": " + e.getMessage());
                 return 2;
@@ -85,6 +88,11 @@ public final class CommandLineInterface {
             int count = result.features().stream().mapToInt(f -> f.scenarios().size()).sum();
             out.printf("Summary: %d read | %d valid | %d invalid | 0 normalized | %d scenarios%n",
                     result.read(), result.valid(), result.read() - result.valid(), count);
+            if (includeNegative) {
+                long negativeCount = result.features().stream().flatMap(feature -> feature.scenarios().stream())
+                        .filter(scenario -> scenario.kind() == ScenarioKind.NEGATIVE).count();
+                out.printf("  positive: %d | negative: %d%n", count - negativeCount, negativeCount);
+            }
             if (!previewOnly) {
                 var export = new ExportControl();
                 for (int i = 0; i < result.features().size(); i++) {

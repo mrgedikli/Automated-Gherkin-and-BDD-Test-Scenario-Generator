@@ -18,9 +18,14 @@ public final class GenerationControl {
     }
 
     public GenerationResult generate(Path input, InputFormat inputFormat) throws IOException {
+        return generate(input, inputFormat, false);
+    }
+
+    public GenerationResult generate(Path input, InputFormat inputFormat, boolean includeNegative)
+            throws IOException {
         var rows = new RequirementsFileReader().read(input, inputFormat);
         var validation = new ValidationControl().validate(rows);
-        var features = new ScenarioGenerator().generate(validation.valid());
+        var features = new ScenarioGenerator().generate(validation.valid(), includeNegative);
         return new GenerationResult(rows.size(), validation.valid().size(), features, validation.report());
     }
 }
