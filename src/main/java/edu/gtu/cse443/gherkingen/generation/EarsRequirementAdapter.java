@@ -21,6 +21,6 @@ record EarsRequirementAdapter(EarsRequirement requirement) implements Requiremen
                 .findFirst().orElse(steps.get(steps.size() - 1)).text();
         String title = Character.toUpperCase(phrase.charAt(0)) + phrase.substring(1);
         var scenario = new ScenarioNode(requirement, title, List.copyOf(steps));
-        return new FeatureNode(requirement.featureName().orElseThrow(), List.of(scenario));
+        return new FeatureNode(requirement.featureName().orElseThrow(), "", List.of(scenario));
     }
 }
