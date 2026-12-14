@@ -4,26 +4,30 @@ import edu.gtu.cse443.gherkingen.model.*;
 import java.util.*;
 
 public final class ScenarioGenerator {
-    private record FeatureGroup(String name, String description, List<Scenario> scenarios) {}
+    private record FeatureGroup(String name, String description, List<Scenario> scenarios, Set<String> titles) {}
 
     public List<Feature> generate(List<? extends Requirement> requirements) {
+        return generate(requirements, false);
+    }
+
+    public List<Feature> generate(List<? extends Requirement> requirements, boolean includeNegative) {
+        List<ScenarioStrategy> strategies = new ArrayList<>();
+        strategies.add(new PositiveScenarioStrategy());
+        if (includeNegative) {
+            strategies.add(new NegativeScenarioStrategy());
+        }
         Map<Object, FeatureGroup> groups = new LinkedHashMap<>();
         for (Requirement requirement : requirements) {
             var feature = adapterFor(requirement).toSyntaxTree();
             Object key = requirement instanceof UserStory ? requirement : feature.name();
             var group = groups.computeIfAbsent(key,
-                    ignored -> new FeatureGroup(feature.name(), feature.description(), new ArrayList<>()));
-            Set<String> storyTitles = new HashSet<>();
+                    ignored -> new FeatureGroup(feature.name(), feature.description(), new ArrayList<>(), new HashSet<>()));
             for (var node : feature.scenarios()) {
-                String title = node.title();
-                for (int suffix = 2; !storyTitles.add(title); suffix++) {
-                    title = node.title() + " " + suffix;
+                for (ScenarioStrategy strategy : strategies) {
+                    if (strategy.appliesTo(node)) {
+                        addScenario(group, strategy.create(node));
+                    }
                 }
-                var builder = ScenarioBuilder.forRequirement(node.source()).title(title);
-                for (var step : node.steps()) {
-                    builder.step(step.keyword(), step.text(), step.source());
-                }
-                group.scenarios().add(builder.build());
             }
             requirement.markTranslated();
         }
@@ -37,6 +41,14 @@ public final class ScenarioGenerator {
             features.add(feature);
         }
         return List.copyOf(features);
+    }
+
+    private void addScenario(FeatureGroup group, Scenario scenario) {
+        String title = scenario.title();
+        for (int suffix = 2; !group.titles().add(title); suffix++) {
+            title = scenario.title() + " " + suffix;
+        }
+        group.scenarios().add(title.equals(scenario.title()) ? scenario : scenario.withTitle(title));
     }
 
     private RequirementAdapter adapterFor(Requirement requirement) {
