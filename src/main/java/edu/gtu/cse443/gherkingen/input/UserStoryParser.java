@@ -9,7 +9,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.regex.Pattern;
 
-final class UserStoryParser {
+final class UserStoryParser implements RequirementParser {
     static final String TEMPLATE = "As a <role>, I want <goal>, so that <benefit>.";
     static final String CRITERION = "Given <context>, When <action>, Then <outcome>, with And for extra steps.";
     private static final Pattern START = Pattern.compile("(?i)^as\\s+an?\\b");
@@ -27,7 +27,8 @@ final class UserStoryParser {
         return STEP.matcher(text).matches() && !SHALL.matcher(text).find();
     }
 
-    UserStory parse(RawRequirement raw) {
+    @Override
+    public UserStory parse(RawRequirement raw, List<String> tokens) {
         var header = STORY.matcher(raw.text());
         if (!header.matches()) {
             return new UserStory(raw.id(), raw.text(), raw.line(), raw.feature(), "", "", null);

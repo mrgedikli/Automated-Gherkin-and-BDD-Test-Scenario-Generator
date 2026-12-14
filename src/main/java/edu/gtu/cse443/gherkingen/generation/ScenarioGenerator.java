@@ -1,10 +1,14 @@
 package edu.gtu.cse443.gherkingen.generation;
 
-import edu.gtu.cse443.gherkingen.model.*;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.List;
+import edu.gtu.cse443.gherkingen.model.Feature;
+import edu.gtu.cse443.gherkingen.model.Requirement;
+import edu.gtu.cse443.gherkingen.model.Scenario;
 
+/** Turns each requirement into a syntax tree and lets the strategies build scenarios from it. */
 public final class ScenarioGenerator {
-    private record FeatureGroup(String name, String description, List<Scenario> scenarios, Set<String> titles) {}
+    private final RequirementAdapterFactory adapters = new RequirementAdapterFactory();
 
     public List<Feature> generate(List<? extends Requirement> requirements) {
         return generate(requirements, false);
@@ -16,48 +20,18 @@ public final class ScenarioGenerator {
         if (includeNegative) {
             strategies.add(new NegativeScenarioStrategy());
         }
-        Map<Object, FeatureGroup> groups = new LinkedHashMap<>();
+        FeatureAssembler assembler = new FeatureAssembler();
         for (Requirement requirement : requirements) {
-            var feature = adapterFor(requirement).toSyntaxTree();
-            Object key = requirement instanceof UserStory ? requirement : feature.name();
-            var group = groups.computeIfAbsent(key,
-                    ignored -> new FeatureGroup(feature.name(), feature.description(), new ArrayList<>(), new HashSet<>()));
-            for (var node : feature.scenarios()) {
+            FeatureNode tree = adapters.adapterFor(requirement).toSyntaxTree();
+            List<Scenario> scenarios = new ArrayList<>();
+            for (ScenarioNode node : tree.scenarios()) {
                 for (ScenarioStrategy strategy : strategies) {
-                    if (strategy.appliesTo(node)) {
-                        addScenario(group, strategy.create(node));
-                    }
+                    if (strategy.appliesTo(node)) scenarios.add(strategy.create(node));
                 }
             }
+            assembler.add(requirement, tree, scenarios);
             requirement.markTranslated();
         }
-        List<Feature> features = new ArrayList<>();
-        Set<String> fileNames = new HashSet<>();
-        for (FeatureGroup group : groups.values()) {
-            Feature feature = new Feature(group.name(), group.description(), group.scenarios());
-            for (int suffix = 2; !fileNames.add(feature.fileName(OutputFormat.GHERKIN)); suffix++) {
-                feature = new Feature(group.name() + " " + suffix, group.description(), group.scenarios());
-            }
-            features.add(feature);
-        }
-        return List.copyOf(features);
-    }
-
-    private void addScenario(FeatureGroup group, Scenario scenario) {
-        String title = scenario.title();
-        for (int suffix = 2; !group.titles().add(title); suffix++) {
-            title = scenario.title() + " " + suffix;
-        }
-        group.scenarios().add(title.equals(scenario.title()) ? scenario : scenario.withTitle(title));
-    }
-
-    private RequirementAdapter adapterFor(Requirement requirement) {
-        if (requirement instanceof EarsRequirement ears) {
-            return new EarsRequirementAdapter(ears);
-        }
-        if (requirement instanceof UserStory story) {
-            return new UserStoryAdapter(story);
-        }
-        throw new IllegalArgumentException("Unsupported requirement format: " + requirement.inputFormat());
+        return assembler.features();
     }
 }

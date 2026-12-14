@@ -74,6 +74,9 @@ java -jar target/gherkingen.jar generate samples/login.txt --in ears --preview-o
 java -jar target/gherkingen.jar generate samples/login.txt --in ears -o features
 java -jar target/gherkingen.jar generate samples/cart.txt --in story -o features
 java -jar target/gherkingen.jar generate samples/security.txt --negative --preview-only
+java -jar target/gherkingen.jar generate samples/cart.txt --out markdown -o docs-out
+java -jar target/gherkingen.jar generate samples/login.txt --out json -o features
+java -jar target/gherkingen.jar generate samples/payment.txt --report errors.txt
 ```
 
 The login example writes six scenarios to `features/user_login.feature`. The cart example writes
@@ -81,7 +84,11 @@ five scenarios across three feature files. Omit `--in` to detect the format of e
 Acceptance criteria go directly below a user story as Given, When, Then and And lines.
 With `--negative`, eligible EARS requirements get an extra scenario tagged `@negative`.
 The security example previews two positive and two negative scenarios.
-The default output
+`--out` selects `gherkin` (default), `markdown` or `json`; the preview is always shown as Gherkin.
+The structure of the JSON files is described by
+[`gherkingen-output.schema.json`](src/main/resources/gherkingen-output.schema.json). Given steps shared
+by all scenarios of a feature are written once as its Background. `--report <file>` also saves the
+error report to that file, replacing it if it exists. The default output
 directory is `features`. Existing files require confirmation and are skipped without a console.
 Exit codes are 0 for success, 1 for invalid requirements (valid lines are still processed)
 and 2 for usage or file errors. Try `samples/payment.txt` to see the validation report.

@@ -8,31 +8,13 @@ import java.util.List;
 import java.util.Locale;
 import java.util.regex.Pattern;
 
-final class EarsParser {
+final class EarsParser implements RequirementParser {
     private static final Pattern CONDITION = Pattern.compile("(?i)^(while|where|when|if)\\s+(.+)$");
     private static final Pattern RESPONSE = Pattern.compile(
             "(?i)^(then\\s+)?(the\\s+.+?)\\s+shall(?:\\s+(.*))?$");
 
-    // Split at clause boundaries while preserving commas inside quoted UI labels.
-    List<String> tokenize(String text) {
-        String sentence = calm(text).replaceFirst("\\.$", "");
-        List<String> parts = new ArrayList<>();
-        boolean quoted = false;
-        int start = 0;
-        for (int i = 0; i < sentence.length(); i++) {
-            char c = sentence.charAt(i);
-            if (c == '"') quoted = !quoted;
-            if (c == ',' && !quoted) {
-                parts.add(sentence.substring(start, i).strip());
-                start = i + 1;
-            }
-        }
-        if (quoted) return List.of();
-        parts.add(sentence.substring(start).strip());
-        return parts;
-    }
-
-    Requirement parse(RawRequirement raw, List<String> parts) {
+    @Override
+    public Requirement parse(RawRequirement raw, List<String> parts) {
         int start = 0;
         while (start < parts.size() && !RESPONSE.matcher(parts.get(start)).matches()) start++;
         List<Clause> clauses = new ArrayList<>();
@@ -93,18 +75,6 @@ final class EarsParser {
         responses.add(body.substring(from));
         responses.removeIf(String::isBlank);
         return responses;
-    }
-
-    /** A sentence written entirely in capitals is read in lower case; quoted labels stay as they are. */
-    private String calm(String text) {
-        String[] pieces = text.split("\"", -1);
-        for (int i = 0; i < pieces.length; i += 2) {
-            if (pieces[i].chars().anyMatch(Character::isLowerCase)) return text;
-        }
-        for (int i = 0; i < pieces.length; i += 2) {
-            pieces[i] = pieces[i].toLowerCase(Locale.ROOT);
-        }
-        return String.join("\"", pieces);
     }
 
     private Requirement invalid(RawRequirement raw) {
