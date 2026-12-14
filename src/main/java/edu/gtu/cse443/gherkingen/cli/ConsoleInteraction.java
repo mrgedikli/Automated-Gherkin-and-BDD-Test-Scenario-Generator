@@ -31,23 +31,9 @@ final class ConsoleInteraction implements UserInteraction {
         return yes("Accept? (y/n): ");
     }
 
-    /**
-     * Since Java 22 there is a console even when input is redirected, and reading from an open pipe
-     * would block a CI run for ever. Console.isTerminal() does not exist in Java 17.
-     */
-    private boolean isTerminal(Console console) {
-        try {
-            return (Boolean) Console.class.getMethod("isTerminal").invoke(console);
-        } catch (NoSuchMethodException e) {
-            return true;
-        } catch (ReflectiveOperationException e) {
-            return false;
-        }
-    }
-
     private boolean yes(String question) {
         Console console = System.console();
-        if (console == null || !isTerminal(console)) return false;
+        if (console == null || !Terminal.isInteractive()) return false;
         String answer = console.readLine("%s", question);
         return "y".equalsIgnoreCase(answer) || "yes".equalsIgnoreCase(answer);
     }

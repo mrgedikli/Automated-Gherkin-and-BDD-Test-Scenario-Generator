@@ -5,8 +5,8 @@ import java.io.PrintWriter;
 import java.io.StringWriter;
 
 /** One CLI run with its captured output. */
-record CliRun(int exit, String out, String err) {
-    static CliRun generate(Object... arguments) {
+public record CliRun(int exit, String out, String err) {
+    public static CliRun generate(Object... arguments) {
         StringWriter out = new StringWriter();
         StringWriter err = new StringWriter();
         String[] args = new String[arguments.length + 1];

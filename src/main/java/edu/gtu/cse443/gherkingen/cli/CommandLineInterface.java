@@ -21,6 +21,7 @@ import java.util.concurrent.Callable;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import picocli.CommandLine.Command;
+import picocli.CommandLine.Help.Ansi;
 import picocli.CommandLine.Mixin;
 import picocli.CommandLine.Model;
 import picocli.CommandLine.Option;
@@ -30,9 +31,13 @@ import picocli.CommandLine;
 @Command(name = "gherkingen", description = "Generate Gherkin scenarios from EARS requirements and user stories.")
 public final class CommandLineInterface {
     /** What the program takes from its surroundings; tests replace it. */
-    public record Context(LlmSetup llm, Function<PrintWriter, UserInteraction> user) {
+    public record Context(LlmSetup llm, Function<PrintWriter, UserInteraction> user, boolean welcome) {
+        public Context(LlmSetup llm, Function<PrintWriter, UserInteraction> user) {
+            this(llm, user, false);
+        }
+
         public static Context system() {
-            return new Context(LlmSetup.system(), ConsoleInteraction::new);
+            return new Context(LlmSetup.system(), ConsoleInteraction::new, Terminal.isInteractive());
         }
     }
 
@@ -46,7 +51,7 @@ public final class CommandLineInterface {
     public static int run(String[] args, PrintWriter out, PrintWriter err, Context context) {
         CommandLine cli = new CommandLine(new CommandLineInterface())
                 .addSubcommand(new Generate(context))
-                .addSubcommand(new Gui())
+                .addSubcommand(new Gui(context))
                 .setOut(out).setErr(err);
         cli.setParameterExceptionHandler((error, arguments) -> {
             err.println("INPUT ERROR: " + error.getMessage());
@@ -55,8 +60,15 @@ public final class CommandLineInterface {
         });
         boolean verbose = Arrays.asList(args).contains("--verbose");
         cli.setExecutionExceptionHandler((error, command, parsed) -> internalError(error, verbose, err));
+        Ansi colours = Banner.colours(System::getenv);
+        if (args.length == 0) {
+            if (context.welcome()) Banner.full(out, colours);
+            Banner.quickStart(out, colours);
+            return 0;
+        }
         // "--help" alone lists every command with its options (NFR-1).
         if (args.length == 1 && (args[0].equals("--help") || args[0].equals("-h"))) {
+            if (context.welcome()) Banner.full(out, colours);
             cli.usage(out);
             cli.getSubcommands().values().forEach(command -> {
                 out.println();
@@ -79,9 +91,14 @@ public final class CommandLineInterface {
 
     @Command(name = "gui", description = "Open the graphical interface.")
     static final class Gui implements Callable<Integer> {
+        private final Context context;
         @Spec Model.CommandSpec spec;
         @Option(names = {"-h", "--help"}, usageHelp = true, description = "Show help.")
         boolean help;
+
+        Gui(Context context) {
+            this.context = context;
+        }
 
         @Override
         public Integer call() throws InterruptedException {
@@ -89,6 +106,7 @@ public final class CommandLineInterface {
                 spec.commandLine().getErr().println("INPUT ERROR: no display is available for the graphical interface");
                 return 2;
             }
+            if (context.welcome()) Banner.full(spec.commandLine().getOut(), Banner.colours(System::getenv));
             // Returns when the window is closed, so that the program does not exit under it.
             GraphicalInterface.open().await();
             return 0;
@@ -123,6 +141,7 @@ public final class CommandLineInterface {
                 err.println("INPUT ERROR: the error report would overwrite the requirements file " + options.input);
                 return 2;
             }
+            if (context.welcome()) Banner.compact(out, Banner.colours(System::getenv));
             UserInteraction user = context.user().apply(out);
             NormalizationControl normalization = null;
             if (session.llmNormalizationEnabled()) {
