@@ -50,13 +50,14 @@ CSE 443 Object-Oriented Analysis and Design term project, Gebze Technical Univer
 └── pom.xml                 Maven build
 ```
 
-The packages follow the SDD. The CLI generates Gherkin scenarios from EARS requirements and user stories.
+The packages follow the SDD. The command line and the window call the same control objects.
+[`docs/rad-coverage.md`](docs/rad-coverage.md) shows how each requirement of the RAD is covered.
 
 | Package | Responsibility |
 | --- | --- |
 | `cli` | Command-line interface |
 | `control` | Coordinates validation, scenario generation and export |
-| `gui` | Optional graphical interface |
+| `gui` | Graphical interface |
 | `input` | Reading, format detection and validation of requirements |
 | `model` | Requirements and the Gherkin model (Feature, Scenario, Step) |
 | `generation` | Translation of requirements into scenarios |
@@ -91,10 +92,53 @@ The security example previews two positive and two negative scenarios and one bo
 The structure of the JSON files is described by
 [`gherkingen-output.schema.json`](src/main/resources/gherkingen-output.schema.json). Given steps shared
 by all scenarios of a feature are written once as its Background. `--report <file>` also saves the
-error report to that file, replacing it if it exists. The default output
+error report to that file, replacing it if it exists. `--verbose` logs each processing step. The default output
 directory is `features`. Existing files require confirmation and are skipped without a console.
 Exit codes are 0 for success, 1 for invalid requirements (valid lines are still processed)
 and 2 for usage or file errors. Try `samples/payment.txt` to see the validation report.
+
+## Graphical interface
+
+```bash
+java -jar target/gherkingen.jar gui
+```
+
+Choose a requirements file, press **Generate**, review the preview and the error report, then press
+**Export**. The same result can be exported again in another format.
+
+## LLM normalization of free text
+
+Free-text requirements are rejected unless normalization is switched on (`--llm`, or the check box in the
+window). The LLM Service is any HTTPS endpoint with the OpenAI chat completions format. Create
+`gherkingen.properties` in the folder you run the program from:
+
+```properties
+llm.endpoint=https://api.openai.com/v1/chat/completions
+llm.model=<model name>
+# Optional: the environment variable that holds the key (default GHERKINGEN_LLM_API_KEY)
+llm.apiKeyVariable=GHERKINGEN_LLM_API_KEY
+```
+
+Put the API key in that environment variable, never in the file:
+
+```powershell
+$env:GHERKINGEN_LLM_API_KEY = "<your key>"
+java -jar target/gherkingen.jar generate samples/notes.txt --llm
+```
+
+The program asks once before it sends anything to a third party (the answer is remembered in
+`~/.gherkingen/llm-consent`), shows each rewrite for you to accept or reject, and tags the accepted
+scenarios `@llm-normalized`. Both questions need a terminal or the window. Only free-text requirements are
+sent. Without `--llm` nothing leaves the computer.
+
+## Third-party libraries
+
+| Library | Use | Licence |
+| --- | --- | --- |
+| picocli | Command line | Apache 2.0 |
+| Jackson | JSON | Apache 2.0 |
+| JUnit 5, JaCoCo | Tests and coverage only | EPL 2.0 |
+| Cucumber Gherkin parser | Tests only | MIT |
 
 ## Sample inputs
 

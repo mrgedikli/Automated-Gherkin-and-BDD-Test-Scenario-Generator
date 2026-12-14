@@ -4,7 +4,11 @@ import edu.gtu.cse443.gherkingen.model.*;
 import java.util.ArrayList;
 import java.util.List;
 
-record EarsRequirementAdapter(EarsRequirement requirement) implements RequirementAdapter {
+record EarsRequirementAdapter(EarsRequirement requirement, List<String> tags) implements RequirementAdapter {
+    EarsRequirementAdapter(EarsRequirement requirement) {
+        this(requirement, List.of());
+    }
+
     @Override
     public FeatureNode toSyntaxTree() {
         List<StepNode> steps = new ArrayList<>();
@@ -21,7 +25,7 @@ record EarsRequirementAdapter(EarsRequirement requirement) implements Requiremen
                 .findFirst().orElseGet(() -> steps.stream().filter(step -> step.keyword() == StepKeyword.THEN)
                         .findFirst().orElseThrow()).text();
         String title = Character.toUpperCase(phrase.charAt(0)) + phrase.substring(1);
-        var scenario = new ScenarioNode(requirement, title, List.of(), List.copyOf(steps));
+        var scenario = new ScenarioNode(requirement, title, tags, List.copyOf(steps));
         return new FeatureNode(requirement.featureName().orElseThrow(), "", List.of(scenario));
     }
 }

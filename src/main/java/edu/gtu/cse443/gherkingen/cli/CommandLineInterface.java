@@ -1,175 +1,177 @@
 package edu.gtu.cse443.gherkingen.cli;
 
 import edu.gtu.cse443.gherkingen.control.ExportControl;
+import edu.gtu.cse443.gherkingen.control.FileProblems;
 import edu.gtu.cse443.gherkingen.control.GenerationControl;
-import edu.gtu.cse443.gherkingen.model.InputFormat;
-import edu.gtu.cse443.gherkingen.model.OutputFormat;
-import edu.gtu.cse443.gherkingen.model.ScenarioKind;
-import edu.gtu.cse443.gherkingen.output.ErrorReportFormatter;
-import edu.gtu.cse443.gherkingen.output.GherkinFormatter;
-import picocli.CommandLine;
-import picocli.CommandLine.*;
-
-import java.io.*;
-import java.nio.charset.CharacterCodingException;
-import java.nio.file.AccessDeniedException;
+import edu.gtu.cse443.gherkingen.control.GenerationResult;
+import edu.gtu.cse443.gherkingen.control.LlmSetup;
+import edu.gtu.cse443.gherkingen.control.UserInteraction;
+import edu.gtu.cse443.gherkingen.gui.GraphicalInterface;
+import edu.gtu.cse443.gherkingen.input.RequirementsFile;
+import edu.gtu.cse443.gherkingen.llm.NormalizationControl;
+import edu.gtu.cse443.gherkingen.model.GenerationSession;
+import edu.gtu.cse443.gherkingen.model.SessionState;
+import java.awt.GraphicsEnvironment;
+import java.io.IOException;
+import java.io.PrintWriter;
 import java.nio.file.Files;
-import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.util.Arrays;
-import java.util.Locale;
 import java.util.concurrent.Callable;
+import java.util.function.Consumer;
+import java.util.function.Function;
+import picocli.CommandLine.Command;
+import picocli.CommandLine.Mixin;
+import picocli.CommandLine.Model;
+import picocli.CommandLine.Option;
+import picocli.CommandLine.Spec;
+import picocli.CommandLine;
 
-@Command(name = "gherkingen", description = "Generate Gherkin scenarios from EARS requirements and user stories.",
-        subcommands = CommandLineInterface.Generate.class)
+@Command(name = "gherkingen", description = "Generate Gherkin scenarios from EARS requirements and user stories.")
 public final class CommandLineInterface {
+    /** What the program takes from its surroundings; tests replace it. */
+    public record Context(LlmSetup llm, Function<PrintWriter, UserInteraction> user) {
+        public static Context system() {
+            return new Context(LlmSetup.system(), ConsoleInteraction::new);
+        }
+    }
+
     @Option(names = {"-h", "--help"}, usageHelp = true, description = "Show help.")
     boolean help;
 
     public static int run(String[] args, PrintWriter out, PrintWriter err) {
-        CommandLine cli = new CommandLine(new CommandLineInterface()).setOut(out).setErr(err);
+        return run(args, out, err, Context.system());
+    }
+
+    public static int run(String[] args, PrintWriter out, PrintWriter err, Context context) {
+        CommandLine cli = new CommandLine(new CommandLineInterface())
+                .addSubcommand(new Generate(context))
+                .addSubcommand(new Gui())
+                .setOut(out).setErr(err);
         cli.setParameterExceptionHandler((error, arguments) -> {
             err.println("INPUT ERROR: " + error.getMessage());
             error.getCommandLine().usage(err);
             return 2;
         });
-        cli.setExecutionExceptionHandler((error, command, parsed) -> {
-            err.println("INTERNAL ERROR: " + error.getMessage());
-            return 2;
-        });
-        return cli.execute(args);
+        boolean verbose = Arrays.asList(args).contains("--verbose");
+        cli.setExecutionExceptionHandler((error, command, parsed) -> internalError(error, verbose, err));
+        // "--help" alone lists every command with its options (NFR-1).
+        if (args.length == 1 && (args[0].equals("--help") || args[0].equals("-h"))) {
+            cli.usage(out);
+            cli.getSubcommands().values().forEach(command -> {
+                out.println();
+                command.usage(out);
+            });
+            return 0;
+        }
+        try {
+            return cli.execute(args);
+        } catch (Throwable error) {
+            return internalError(error, verbose, err);
+        }
     }
 
-    @Command(name = "generate", description = "Read a UTF-8 .txt or .md file.")
-    static final class Generate implements Callable<Integer> {
+    private static int internalError(Throwable error, boolean verbose, PrintWriter err) {
+        err.println("INTERNAL ERROR: " + error);
+        if (verbose) error.printStackTrace(err);
+        return 2;
+    }
+
+    @Command(name = "gui", description = "Open the graphical interface.")
+    static final class Gui implements Callable<Integer> {
         @Spec Model.CommandSpec spec;
-        @Parameters(index = "0", paramLabel = "<file>") Path input;
-        @Option(names = "--in", defaultValue = "auto", description = "Input format (auto, ears, story, text).")
-        String inputFormat;
-        @Option(names = "--out", defaultValue = "gherkin",
-                description = "Output format (gherkin, markdown, json).")
-        String outputFormat;
-        @Option(names = {"-o", "--output-dir"}, defaultValue = "features", description = "Output directory.")
-        Path directory;
-        @Option(names = "--report", paramLabel = "<file>", description = "Also save the error report to a file.")
-        Path reportFile;
-
-        @Option(names = "--preview-only", description = "Preview without writing files.")
-        boolean previewOnly;
-        @Option(names = "--negative", description = "Also generate negative scenarios for eligible EARS requirements.")
-        boolean includeNegative;
-
-        @Option(names = "--boundary", description = "Also generate boundary Scenario Outlines for numeric limits.")
-        boolean includeBoundary;
         @Option(names = {"-h", "--help"}, usageHelp = true, description = "Show help.")
         boolean help;
+
+        @Override
+        public Integer call() throws InterruptedException {
+            if (GraphicsEnvironment.isHeadless()) {
+                spec.commandLine().getErr().println("INPUT ERROR: no display is available for the graphical interface");
+                return 2;
+            }
+            // Returns when the window is closed, so that the program does not exit under it.
+            GraphicalInterface.open().await();
+            return 0;
+        }
+    }
+
+    @Command(name = "generate", description = "Read a requirements file and write scenarios.")
+    static final class Generate implements Callable<Integer> {
+        private final Context context;
+        @Spec Model.CommandSpec spec;
+        @Mixin CommandParser options;
+        @Option(names = {"-h", "--help"}, usageHelp = true, description = "Show help.")
+        boolean help;
+
+        Generate(Context context) {
+            this.context = context;
+        }
 
         @Override
         public Integer call() {
             PrintWriter out = spec.commandLine().getOut();
             PrintWriter err = spec.commandLine().getErr();
-            String selected = inputFormat.toLowerCase(Locale.ROOT);
-            InputFormat format = switch (selected) {
-                case "ears" -> InputFormat.EARS;
-                case "story" -> InputFormat.USER_STORY;
-                case "text" -> InputFormat.FREE_TEXT;
-                default -> null;
-            };
-            OutputFormat output = Arrays.stream(OutputFormat.values())
-                    .filter(value -> value.name().equalsIgnoreCase(outputFormat)).findFirst().orElse(null);
-            if ((format == null && !selected.equals("auto")) || output == null) {
-                err.println("INPUT ERROR: supported formats are --in auto|ears|story|text"
-                        + " and --out gherkin|markdown|json");
-                return 2;
-            }
-            if (reportFile != null && isInput(reportFile)) {
-                err.println("INPUT ERROR: the error report would overwrite the requirements file " + input);
-                return 2;
-            }
-            GenerationControl.GenerationResult result;
+            Consumer<String> log = options.verbose ? message -> out.println("[verbose] " + message) : message -> {};
+            GenerationSession session;
             try {
-                result = new GenerationControl().generate(input, format, includeNegative, includeBoundary);
-            } catch (IOException e) {
-                err.println("INPUT ERROR: cannot read " + input + ": " + explain(e));
+                session = options.session();
+            } catch (IllegalArgumentException e) {
+                err.println("INPUT ERROR: " + e.getMessage());
                 return 2;
             }
-            out.printf("Reading %s ... %d requirements%n", input, result.read());
-            if (!result.report().isEmpty()) {
-                out.print(new ErrorReportFormatter().render(result.report()));
+            if (options.reportFile != null && isInput(options.reportFile)) {
+                err.println("INPUT ERROR: the error report would overwrite the requirements file " + options.input);
+                return 2;
             }
-            var export = new ExportControl();
-            boolean reportFailed = false;
-            if (reportFile != null) {
-                if (result.report().isEmpty()) {
-                    out.println("No errors: no error report was written.");
-                } else {
-                    try {
-                        export.saveReport(result.report(), reportFile);
-                        out.println("Report saved to " + reportFile);
-                    } catch (IOException e) {
-                        err.println("INPUT ERROR: cannot write " + reportFile + ": " + explain(e));
-                        reportFailed = true;
-                    }
+            UserInteraction user = context.user().apply(out);
+            NormalizationControl normalization = null;
+            if (session.llmNormalizationEnabled()) {
+                try {
+                    normalization = context.llm().normalization(user, log);
+                } catch (IOException e) {
+                    err.println("INPUT ERROR: " + FileProblems.explain(e));
+                    return 2;
                 }
             }
-            // The preview is always Gherkin, whatever format is exported (FR-42).
-            var gherkin = new GherkinFormatter();
-            result.features().forEach(feature -> out.print(gherkin.render(feature)));
-            int count = result.features().stream().mapToInt(f -> f.scenarios().size()).sum();
-            out.printf("Summary: %d read | %d valid | %d invalid | 0 normalized | %d scenarios%n",
-                    result.read(), result.valid(), result.read() - result.valid(), count);
-            if (includeNegative || includeBoundary) {
-                long negativeCount = count(result, ScenarioKind.NEGATIVE);
-                long boundaryCount = count(result, ScenarioKind.BOUNDARY);
-                out.printf("  positive: %d | negative: %d%s%n", count - negativeCount - boundaryCount, negativeCount,
-                        includeBoundary ? " | boundary outlines: " + boundaryCount : "");
+            GenerationControl control = new GenerationControl(normalization, log);
+            RequirementsFile file;
+            try {
+                file = control.load(session);
+            } catch (IOException e) {
+                err.println("INPUT ERROR: cannot read " + options.input + ": " + FileProblems.explain(e));
+                return 2;
             }
-            for (var feature : result.features()) {
-                feature.background().ifPresent(background -> out.printf(
-                        "Background created for feature \"%s\" (%d %s)%n", feature.title(),
-                        background.steps().size(), background.steps().size() == 1 ? "step" : "steps"));
-            }
-            if (!previewOnly) {
-                for (var feature : result.features()) {
-                    Path target = directory.resolve(feature.fileName(output));
-                    try {
-                        var written = export.export(feature, output, directory, this::confirmOverwrite);
-                        out.println((written.isPresent() ? "Written: " : "Skipped: ") + target);
-                    } catch (IOException e) {
-                        err.println("INPUT ERROR: cannot write " + target + ": " + e.getMessage());
+            out.printf("Reading %s ... %d requirements%n", options.input, file.requirements().size());
+            GenerationResult result = control.generate(session, file);
+            ExportControl export = new ExportControl(user, log);
+            ErrorReportView reports = new ErrorReportView(out, err);
+            reports.show(result.report());
+            boolean reportSaved = options.reportFile == null
+                    || reports.save(result.report(), options.reportFile, export);
+            new PreviewView(out).show(result, session);
+            if (session.state() == SessionState.PREVIEWING) {
+                if (options.previewOnly) {
+                    session.moveTo(SessionState.FINISHED);
+                } else {
+                    var exported = export.export(session, result.features(), options.directory);
+                    exported.written().forEach(written -> out.println("Written: " + written.path()));
+                    exported.skipped().forEach(path -> out.println("Skipped: " + path));
+                    if (exported.failure() != null) {
+                        err.println("INPUT ERROR: " + exported.failure());
                         return 2;
                     }
                 }
             }
-            if (reportFailed) return 2;
+            if (!reportSaved) return 2;
             return result.report().hasErrors() ? 1 : 0;
-        }
-
-        private long count(GenerationControl.GenerationResult result, ScenarioKind kind) {
-            return result.features().stream().flatMap(feature -> feature.scenarios().stream())
-                    .filter(scenario -> scenario.kind() == kind).count();
         }
 
         private boolean isInput(Path path) {
             try {
-                return Files.exists(path) && Files.exists(input) && Files.isSameFile(path, input);
+                return Files.exists(path) && Files.exists(options.input) && Files.isSameFile(path, options.input);
             } catch (IOException e) {
                 return false;
             }
-        }
-
-        private String explain(IOException e) {
-            if (e instanceof NoSuchFileException) return "the file does not exist";
-            if (e instanceof AccessDeniedException) return "access is denied";
-            if (e instanceof CharacterCodingException) return "the file is not valid UTF-8";
-            return e.getMessage();
-        }
-
-        private boolean confirmOverwrite(Path path) {
-            Console console = System.console();
-            if (console == null) return false;
-            String answer = console.readLine("%s already exists. Overwrite? (y/n): ", path);
-            return "y".equalsIgnoreCase(answer) || "yes".equalsIgnoreCase(answer);
         }
     }
 }
