@@ -1,6 +1,8 @@
 package edu.gtu.cse443.gherkingen.output;
 
+import java.util.ArrayList;
 import java.util.List;
+import edu.gtu.cse443.gherkingen.model.ExamplesTable;
 import edu.gtu.cse443.gherkingen.model.Feature;
 import edu.gtu.cse443.gherkingen.model.OutputFormat;
 import edu.gtu.cse443.gherkingen.model.Scenario;
@@ -30,8 +32,7 @@ public final class GherkinFormatter implements FeatureFormatter {
             steps(result, scenario.steps());
             if (scenario instanceof ScenarioOutline outline) {
                 result.append("\n    Examples:\n");
-                row(result, outline.examples().header());
-                outline.examples().rows().forEach(values -> row(result, values));
+                table(result, outline.examples());
             }
         }
         return result.toString();
@@ -46,9 +47,26 @@ public final class GherkinFormatter implements FeatureFormatter {
         }
     }
 
-    private void row(StringBuilder result, List<String> cells) {
-        result.append("      |");
-        cells.forEach(cell -> result.append(' ').append(cell.replace("\\", "\\\\").replace("|", "\\|")).append(" |"));
-        result.append('\n');
+    /** Columns are padded to one width, as in the usual layout of feature files. */
+    private void table(StringBuilder result, ExamplesTable examples) {
+        List<List<String>> lines = new ArrayList<>();
+        lines.add(escaped(examples.header()));
+        examples.rows().forEach(values -> lines.add(escaped(values)));
+        int[] widths = new int[examples.header().size()];
+        for (List<String> line : lines) {
+            for (int i = 0; i < widths.length; i++) widths[i] = Math.max(widths[i], line.get(i).length());
+        }
+        for (List<String> line : lines) {
+            result.append("      |");
+            for (int i = 0; i < widths.length; i++) {
+                result.append(' ').append(line.get(i)).append(" ".repeat(widths[i] - line.get(i).length()))
+                        .append(" |");
+            }
+            result.append('\n');
+        }
+    }
+
+    private List<String> escaped(List<String> cells) {
+        return cells.stream().map(cell -> cell.replace("\\", "\\\\").replace("|", "\\|")).toList();
     }
 }

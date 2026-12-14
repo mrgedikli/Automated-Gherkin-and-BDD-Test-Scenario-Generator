@@ -41,7 +41,7 @@ class FormatterTest {
     void gherkinOutlineIsValid() throws IOException {
         String text = new GherkinFormatter().render(outline());
         assertTrue(text.contains("  Scenario Outline: Attempts <count>\n"), text);
-        assertTrue(text.contains("    Examples:\n      | count | outcome |\n      | 3 | locks \\| waits |\n"), text);
+        assertTrue(text.contains("    Examples:\n      | count | outcome        |\n      | 3     | locks \\| waits |\n"), text);
         var messages = GherkinParser.builder().build()
                 .parse("lock.feature", text.getBytes(StandardCharsets.UTF_8)).toList();
         assertTrue(messages.stream().noneMatch(message -> message.getParseError().isPresent()));

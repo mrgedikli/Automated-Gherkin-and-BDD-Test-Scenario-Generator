@@ -14,7 +14,7 @@ final class Tokenizer {
         for (int i = 0; i < sentence.length(); i++) {
             char c = sentence.charAt(i);
             if (c == '"') quoted = !quoted;
-            if (c == ',' && !quoted) {
+            if (c == ',' && !quoted && !groupsThousands(sentence, i)) {
                 parts.add(sentence.substring(start, i).strip());
                 start = i + 1;
             }
@@ -22,6 +22,11 @@ final class Tokenizer {
         if (quoted) return List.of();
         parts.add(sentence.substring(start).strip());
         return parts;
+    }
+
+    private boolean groupsThousands(String text, int comma) {
+        return comma > 0 && Character.isDigit(text.charAt(comma - 1))
+                && text.substring(comma + 1).matches("(?s)\\d{3}(?!\\d).*");
     }
 
     /** A sentence written entirely in capitals is read in lower case; quoted labels stay as they are. */
