@@ -21,7 +21,8 @@ public final class ExportControl {
     public Optional<OutputFile> export(Feature feature, OutputFormat format, Path directory,
                                        Predicate<Path> overwrite) throws IOException {
         Path target = directory.resolve(feature.fileName(format));
-        if (Files.exists(target) && !overwrite.test(target)) return Optional.empty();
+        // Only a file can be overwritten; anything else in the way is reported as a failed write (FR-49).
+        if (Files.isRegularFile(target) && !overwrite.test(target)) return Optional.empty();
         writer.write(target, formatters.create(format).render(feature));
         return Optional.of(new OutputFile(target, format));
     }

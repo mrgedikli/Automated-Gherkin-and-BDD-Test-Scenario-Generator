@@ -2,6 +2,7 @@ package edu.gtu.cse443.gherkingen.cli;
 
 import edu.gtu.cse443.gherkingen.control.ExportControl;
 import edu.gtu.cse443.gherkingen.control.GenerationControl;
+import edu.gtu.cse443.gherkingen.model.Feature;
 import edu.gtu.cse443.gherkingen.model.InputFormat;
 import edu.gtu.cse443.gherkingen.model.OutputFormat;
 import edu.gtu.cse443.gherkingen.model.ScenarioKind;
@@ -17,6 +18,7 @@ import java.nio.file.Files;
 import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.util.Arrays;
+import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.Callable;
 
@@ -99,6 +101,13 @@ public final class CommandLineInterface {
             if (reportFile != null) {
                 if (result.report().isEmpty()) {
                     out.println("No errors: no error report was written.");
+                } else if (previewOnly) {
+                    out.println("Preview only: the error report was not saved.");
+                } else if (isOutput(reportFile, result.features(), output)) {
+                    err.println("INPUT ERROR: the report file " + reportFile + " is also an output file");
+                    reportFailed = true;
+                } else if (Files.isRegularFile(reportFile) && !confirmOverwrite(reportFile)) {
+                    out.println("Skipped: " + reportFile);
                 } else {
                     try {
                         export.saveReport(result.report(), reportFile);
@@ -141,6 +150,14 @@ public final class CommandLineInterface {
             return result.report().hasErrors() ? 1 : 0;
         }
 
+        /** Whether an exported feature would be written to this path. */
+        private boolean isOutput(Path path, List<Feature> features, OutputFormat format) {
+            String wanted = path.toAbsolutePath().normalize().toString();
+            return features.stream().map(feature -> directory.resolve(feature.fileName(format)))
+                    // Ignoring case errs on the safe side where the file system does the same.
+                    .anyMatch(target -> target.toAbsolutePath().normalize().toString().equalsIgnoreCase(wanted));
+        }
+
         private boolean isInput(Path path) {
             try {
                 return Files.exists(path) && Files.exists(input) && Files.isSameFile(path, input);
@@ -156,9 +173,23 @@ public final class CommandLineInterface {
             return e.getMessage();
         }
 
+        /**
+         * Since Java 22 there is a console even when input is redirected, and reading from an open pipe
+         * would block a CI run for ever. Console.isTerminal() does not exist in Java 17.
+         */
+        private boolean isTerminal(Console console) {
+            try {
+                return (Boolean) Console.class.getMethod("isTerminal").invoke(console);
+            } catch (NoSuchMethodException e) {
+                return true;
+            } catch (ReflectiveOperationException e) {
+                return false;
+            }
+        }
+
         private boolean confirmOverwrite(Path path) {
             Console console = System.console();
-            if (console == null) return false;
+            if (console == null || !isTerminal(console)) return false;
             String answer = console.readLine("%s already exists. Overwrite? (y/n): ", path);
             return "y".equalsIgnoreCase(answer) || "yes".equalsIgnoreCase(answer);
         }
