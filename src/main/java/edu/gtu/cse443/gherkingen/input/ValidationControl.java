@@ -11,7 +11,7 @@ import java.util.regex.Pattern;
 public final class ValidationControl {
     public record ValidationResult(List<Requirement> valid, ErrorReport report) {}
 
-    private static final Pattern SHALL = Pattern.compile("(?i)\\bshall\\s+\\S");
+    private static final Pattern SHALL = Pattern.compile("(?i)\\bshall[\\s,]+\\S");
     private final EarsParser parser = new EarsParser();
     private final UserStoryParser storyParser = new UserStoryParser();
 
@@ -73,6 +73,11 @@ public final class ValidationControl {
             } else {
                 context.requirement.markValid();
                 valid.add(context.requirement);
+                if (context.requirement instanceof EarsRequirement ears && ears.isCompound()) {
+                    report.add(new ValidationError(ears, "compound requirement",
+                            "one \"shall\" response per requirement",
+                            "Consider one requirement for each response.", Severity.WARNING));
+                }
             }
         }
         return new ValidationResult(List.copyOf(valid), report);

@@ -10,14 +10,16 @@ import java.util.List;
 record UserStoryAdapter(UserStory story) implements RequirementAdapter {
     @Override
     public FeatureNode toSyntaxTree() {
+        // "I want to pay" is an action; "I want a dashboard" names a thing.
+        boolean action = story.goal().matches("(?i)to\\s+.+");
         String goal = story.goal().replaceFirst("(?i)^to\\s+", "");
         String title = capitalized(goal);
         List<ScenarioNode> scenarios = story.acceptanceCriteria().stream()
                 .map(criterion -> fromCriterion(criterion, title)).toList();
         if (scenarios.isEmpty()) {
-            var when = new StepNode(StepKeyword.WHEN, "the " + story.role() + " tries to " + goal, null);
+            var when = new StepNode(StepKeyword.WHEN, "the " + story.role() + (action ? " tries to " : " requests ") + goal, null);
             var then = new StepNode(StepKeyword.THEN,
-                    story.benefit().orElse("the " + story.role() + " can " + goal), null);
+                    story.benefit().orElse("the " + story.role() + (action ? " can " : " gets ") + goal), null);
             scenarios = List.of(new ScenarioNode(story, title, List.of(when, then)));
         }
         return new FeatureNode(title, story.text(), scenarios);

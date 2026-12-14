@@ -18,7 +18,8 @@ record EarsRequirementAdapter(EarsRequirement requirement) implements Requiremen
             steps.add(new StepNode(keyword, text, clause));
         }
         String phrase = steps.stream().filter(step -> step.keyword() == StepKeyword.WHEN)
-                .findFirst().orElse(steps.get(steps.size() - 1)).text();
+                .findFirst().orElseGet(() -> steps.stream().filter(step -> step.keyword() == StepKeyword.THEN)
+                        .findFirst().orElseThrow()).text();
         String title = Character.toUpperCase(phrase.charAt(0)) + phrase.substring(1);
         var scenario = new ScenarioNode(requirement, title, List.copyOf(steps));
         return new FeatureNode(requirement.featureName().orElseThrow(), "", List.of(scenario));
