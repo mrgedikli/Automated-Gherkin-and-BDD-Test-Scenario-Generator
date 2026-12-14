@@ -91,7 +91,7 @@ The security example previews two positive and two negative scenarios and one bo
 The structure of the JSON files is described by
 [`gherkingen-output.schema.json`](src/main/resources/gherkingen-output.schema.json). Given steps shared
 by all scenarios of a feature are written once as its Background. `--report <file>` also saves the
-error report to that file, replacing it if it exists. The default output
+error report to that file; an existing file is replaced only after confirmation, the name of an output file is refused, and with `--preview-only` nothing is saved. The default output
 directory is `features`. Existing files require confirmation and are skipped without a console.
 Exit codes are 0 for success, 1 for invalid requirements (valid lines are still processed)
 and 2 for usage or file errors. Try `samples/payment.txt` to see the validation report.

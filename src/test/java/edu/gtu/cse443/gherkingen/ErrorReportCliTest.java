@@ -28,11 +28,35 @@ class ErrorReportCliTest {
     }
 
     @Test
-    void theReportIsAlsoSavedForAPreview() throws IOException {
+    void aPreviewWritesNoReportFile() throws IOException {
         Path report = temp.resolve("errors.txt");
         CliRun run = CliRun.generate("samples/payment.txt", "--preview-only", "--report", report);
         assertEquals(1, run.exit(), run.err());
-        assertTrue(Files.exists(report));
+        assertFalse(Files.exists(report));
+        assertTrue(run.out().contains("ERROR REPORT"), run.out());
+        assertTrue(run.out().contains("the error report was not saved"), run.out());
+    }
+
+    @Test
+    void anExistingFileIsNotReplacedWithoutConfirmation() throws IOException {
+        Path existing = Files.writeString(temp.resolve("old.feature"), "Feature: keep me\n");
+        CliRun run = CliRun.generate("samples/payment.txt", "--report", existing, "-o", temp.resolve("out"));
+        assertEquals(1, run.exit(), run.err());
+        assertEquals("Feature: keep me\n", Files.readString(existing));
+        assertTrue(run.out().contains("Skipped: " + existing), run.out());
+    }
+
+    @Test
+    void theReportCannotTakeTheNameOfAnOutputFile() throws IOException {
+        Path input = Files.writeString(temp.resolve("shop.txt"),
+                "When the user pays, the system shall print a receipt.\nWhen x, broken.\n");
+        for (String name : new String[] {"shop.feature", "./SHOP.feature"}) {
+            Path directory = Files.createTempDirectory(temp, "out");
+            CliRun run = CliRun.generate(input, "--report", directory.resolve(name), "-o", directory);
+            assertEquals(2, run.exit(), run.out());
+            assertTrue(run.err().contains("is also an output file"), run.err());
+            assertTrue(Files.readString(directory.resolve("shop.feature")).startsWith("Feature:"));
+        }
     }
 
     @Test
