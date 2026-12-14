@@ -10,6 +10,9 @@ import picocli.CommandLine;
 import picocli.CommandLine.*;
 
 import java.io.*;
+import java.nio.charset.CharacterCodingException;
+import java.nio.file.AccessDeniedException;
+import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.util.Locale;
 import java.util.concurrent.Callable;
@@ -70,15 +73,16 @@ public final class CommandLineInterface {
             try {
                 result = new GenerationControl().generate(input, format, includeNegative);
             } catch (IOException e) {
-                err.println("INPUT ERROR: cannot read " + input + ": " + e.getMessage());
+                err.println("INPUT ERROR: cannot read " + input + ": " + explain(e));
                 return 2;
             }
             out.printf("Reading %s ... %d requirements%n", input, result.read());
-            if (result.report().hasErrors()) {
+            if (!result.report().isEmpty()) {
                 out.println("ERROR REPORT");
                 for (var error : result.report().entries()) {
-                    out.printf("Line %d %s INPUT ERROR: %s%n  %s%n  expected: %s%n  hint: %s%n",
-                            error.lineNumber(), error.requirementId(), error.reason(),
+                    out.printf("Line %d %s %s: %s%n  %s%n  expected: %s%n  hint: %s%n",
+                            error.lineNumber(), error.requirementId(),
+                            error.isError() ? "INPUT ERROR" : "WARNING", error.reason(),
                             error.requirementText(), error.expectedPattern(), error.hint());
                 }
             }
@@ -108,6 +112,13 @@ public final class CommandLineInterface {
                 }
             }
             return result.report().hasErrors() ? 1 : 0;
+        }
+
+        private String explain(IOException e) {
+            if (e instanceof NoSuchFileException) return "the file does not exist";
+            if (e instanceof AccessDeniedException) return "access is denied";
+            if (e instanceof CharacterCodingException) return "the file is not valid UTF-8";
+            return e.getMessage();
         }
 
         private boolean confirmOverwrite(Path path) {

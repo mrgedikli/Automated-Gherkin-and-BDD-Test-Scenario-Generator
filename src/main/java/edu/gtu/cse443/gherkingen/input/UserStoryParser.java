@@ -14,8 +14,8 @@ final class UserStoryParser {
     static final String CRITERION = "Given <context>, When <action>, Then <outcome>, with And for extra steps.";
     private static final Pattern START = Pattern.compile("(?i)^as\\s+an?\\b");
     private static final Pattern STORY = Pattern.compile(
-            "(?i)^as\\s+an?\\s+(.+?),\\s*i\\s+want\\s+(.+)$");
-    private static final Pattern BENEFIT = Pattern.compile("(?i),\\s*so\\s+that\\b");
+            "(?i)^as\\s+an?\\s+(.+?)(?:\\s*,\\s*|\\s+)i\\s+want\\s+(.+)$");
+    private static final Pattern BENEFIT = Pattern.compile("(?i)(?:\\s*,\\s*|\\s+)so\\s+that\\b");
     private static final Pattern STEP = Pattern.compile("^(Given|When|Then|And)(?:\\s+(.*))?$");
     private static final Pattern SHALL = Pattern.compile("(?i)\\bshall\\b");
 
