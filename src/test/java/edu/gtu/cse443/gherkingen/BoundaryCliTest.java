@@ -128,6 +128,48 @@ class BoundaryCliTest {
     }
 
     @Test
+    void aLimitAfterTheNounIsReadTheRightWayRound() throws IOException {
+        assertEquals("| 4 | yes |\n| 5 | yes |\n| 6 | no |\n", rows("the cart holds 5 items or fewer"));
+        assertEquals("| 4 | no |\n| 5 | yes |\n| 6 | yes |\n", rows("the cart holds 5 items or more"));
+        assertEquals("| 4 | yes |\n| 5 | yes |\n| 6 | no |\n",
+                rows("the cart holds less than or equal to 5 items"));
+        String feature = feature("If the cart holds 5 items or fewer, then the system shall warn the user.\n");
+        assertTrue(feature.contains("When the cart holds <count> items\n"), feature);
+    }
+
+    @Test
+    void compoundNumberWordsAreReadWhole() throws IOException {
+        for (String number : new String[] {"twenty five", "twenty-five"}) {
+            assertEquals("| 24 | no |\n| 25 | no |\n| 26 | yes |\n",
+                    rows("the cart holds more than " + number + " items"), number);
+        }
+        assertEquals("| 104 | no |\n| 105 | yes |\n| 106 | yes |\n",
+                rows("the cart holds at least one hundred and five items"));
+        assertEquals("| 19 | no |\n| 20 | yes |\n| 21 | yes |\n| 29 | yes |\n| 30 | yes |\n| 31 | no |\n",
+                rows("the cart holds between twenty and thirty items"));
+    }
+
+    @Test
+    void negativeLimitsAndValuesBelowZeroAreTested() throws IOException {
+        assertEquals("| -6 | yes |\n| -5 | no |\n| -4 | no |\n", rows("the temperature falls below -5 degrees"));
+        assertEquals("| -6 | yes |\n| -5 | no |\n| -4 | no |\n", rows("the temperature is below minus 5 degrees"));
+        assertEquals("| -1 | yes |\n| 0 | no |\n| 1 | no |\n", rows("the temperature falls below 0 degrees"));
+        assertEquals("| -1 | no |\n| 0 | no |\n| 1 | yes |\n", rows("the account balance is above 0 percent"));
+        assertEquals("| 0 | no |\n| 1 | yes |\n", rows("the cart holds more than 0 items"));
+    }
+
+    @Test
+    void aPlaceholderInTheRequirementIsExplained() throws IOException {
+        Path input = Files.writeString(temp.resolve("angle.txt"),
+                "R: When the user sends <count> more than 3 times, the system shall stop.\n");
+        CliRun run = CliRun.generate(input, "--boundary", "--preview-only");
+        assertEquals(0, run.exit(), run.out() + run.err());
+        assertTrue(run.out().contains("Line 1 R WARNING: boundary scenario skipped: <count>"), run.out());
+        assertFalse(run.out().contains("@boundary"), run.out());
+        assertFalse(CliRun.generate(input, "--preview-only").out().contains("WARNING"));
+    }
+
+    @Test
     void jsonCarriesTheExamples() throws IOException {
         CliRun run = CliRun.generate("samples/security.txt", "--boundary", "--out", "json", "-o", temp);
         assertEquals(0, run.exit(), run.err());

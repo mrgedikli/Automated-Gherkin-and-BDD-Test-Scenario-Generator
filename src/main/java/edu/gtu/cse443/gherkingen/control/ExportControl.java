@@ -52,7 +52,8 @@ public final class ExportControl {
         List<Path> skipped = new ArrayList<>();
         for (Feature feature : features) {
             Path target = directory.resolve(feature.fileName(format));
-            if (Files.exists(target) && !confirmed(target, session)) {
+            // Only a file can be overwritten; anything else in the way is a failed write (FR-49).
+            if (Files.isRegularFile(target) && !confirmed(target, session)) {
                 skipped.add(target);
                 continue;
             }

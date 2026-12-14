@@ -63,7 +63,8 @@ public final class GenerationControl {
         }
         session.moveTo(usable.isEmpty() ? SessionState.FAILED : SessionState.GENERATING);
         log.accept("generating scenarios for " + usable.size() + " requirements");
-        List<Feature> features = new ScenarioGenerator().generate(usable, session);
+        List<Feature> features = new ScenarioGenerator().generate(usable, session,
+                validation.report()::add);
         if (!usable.isEmpty()) session.moveTo(SessionState.PREVIEWING);
         int read = file.requirements().size();
         int scenarios = features.stream().mapToInt(feature -> feature.scenarios().size()).sum();
