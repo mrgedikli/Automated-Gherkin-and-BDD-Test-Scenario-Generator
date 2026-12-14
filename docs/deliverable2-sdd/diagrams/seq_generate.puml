@@ -1,0 +1,27 @@
+@startuml
+!include skin.iuml
+autonumber
+hide footbox
+participant ":Generation\nControl" as GC <<control>>
+participant ":Scenario\nGenerator" as SG
+participant ":Requirement\nAdapter" as AD
+participant ":Scenario\nStrategy" as ST
+participant ":Scenario\nBuilder" as SB
+participant ":Feature\nAssembler" as FA
+GC -> SG : generate(valid requirements, session)
+loop for each valid requirement
+  SG -> AD : toSyntaxTree()
+  AD --> SG : FeatureNode
+  loop each ScenarioNode and enabled strategy
+    SG -> ST : create(node)
+    ST -> SB : given, when, then
+    ST -> SB : build()
+    SB --> ST : Scenario
+    ST --> SG : Scenario
+  end
+  SG -> FA : add(featureNode, scenarios)
+end
+SG -> FA : assemble()
+FA --> SG : features with Backgrounds
+SG --> GC : features
+@enduml

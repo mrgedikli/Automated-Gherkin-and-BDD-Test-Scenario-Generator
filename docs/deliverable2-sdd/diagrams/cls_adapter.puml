@@ -1,0 +1,46 @@
+@startuml
+!include skin.iuml
+hide circle
+skinparam nodesep 30
+skinparam ranksep 40
+class ScenarioGenerator {
+  + generate(requirements, session) : List<Feature>
+}
+class RequirementAdapterFactory {
+  + adapterFor(requirement) : RequirementAdapter
+}
+interface RequirementAdapter <<Target>> {
+  + toSyntaxTree() : FeatureNode
+}
+class EarsRequirementAdapter <<Adapter>>
+class UserStoryAdapter <<Adapter>>
+class EarsRequirement <<Adaptee>>
+class UserStory <<Adaptee>>
+interface SyntaxNode <<Component>> {
+  + children() : List<SyntaxNode>
+}
+class FeatureNode <<Composite>> {
+  name [0..1]
+  description
+}
+class ScenarioNode <<Composite>> {
+  title
+  tags : List<String>
+}
+class StepNode <<Leaf>> {
+  keyword : StepKeyword
+  text
+}
+ScenarioGenerator --> RequirementAdapterFactory
+RequirementAdapterFactory ..> RequirementAdapter : creates
+RequirementAdapter <|.. EarsRequirementAdapter
+RequirementAdapter <|.. UserStoryAdapter
+EarsRequirementAdapter --> EarsRequirement : adaptee
+UserStoryAdapter --> UserStory : adaptee
+RequirementAdapter ..> FeatureNode : produces
+SyntaxNode <|.. FeatureNode
+SyntaxNode <|.. ScenarioNode
+SyntaxNode <|.. StepNode
+FeatureNode *-- "1..*" ScenarioNode
+ScenarioNode *-- "1..*" StepNode
+@enduml

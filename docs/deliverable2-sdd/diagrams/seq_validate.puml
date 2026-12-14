@@ -1,0 +1,26 @@
+@startuml
+!include skin.iuml
+autonumber
+hide footbox
+participant ":CommandLine\nInterface" as CLI <<boundary>>
+participant ":Generation\nControl" as GC <<control>>
+participant ":Validation\nControl" as VC <<control>>
+participant "first handler :\nRequirementHandler" as H
+participant ":Normalization\nControl" as NC <<control>>
+CLI -> GC : load(session)
+GC --> CLI : requirements file
+CLI -> GC : generate(session, file)
+GC -> VC : validate(file, session)
+loop for each raw requirement
+  VC -> H : handle(context)
+  H -> H : pass to next handler,\nor record error and stop
+end
+VC --> GC : requirements, error report
+loop LLM enabled: each LOADED free-text requirement
+  GC -> NC : normalize(requirement)
+  NC -> VC : validateCandidate(sentence, source)
+  VC --> NC : result
+  NC --> GC : EARS requirement, if accepted
+end
+note over GC : continues with scenario generation
+@enduml

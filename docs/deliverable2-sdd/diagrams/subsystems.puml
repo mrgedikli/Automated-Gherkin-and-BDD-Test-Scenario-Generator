@@ -1,0 +1,25 @@
+@startuml
+!include skin.iuml
+skinparam nodesep 30
+skinparam ranksep 55
+skinparam componentStyle rectangle
+component "<<cli>>\nCommand Line Interface" as CLI
+component "<<gui>> (optional)\nGraphical Interface" as GUI
+component "<<control>>\nSession Control" as CTL
+component "<<llm>>\nNormalization" as LLM
+component "<<input>>\nRequirement Processing" as IN
+component "<<generation>>\nScenario Generation" as GEN
+component "<<output>>\nOutput" as OUT
+component "<<model>>\nRequirement and Gherkin Model" as MOD
+CLI -down-> CTL
+GUI -down-> CTL
+CTL -down-> LLM
+CTL -down-> IN
+CTL -down-> GEN
+CTL -down-> OUT
+LLM -right-> IN
+IN -down-> MOD
+GEN -down-> MOD
+OUT -down-> MOD
+LLM -down-> MOD
+@enduml

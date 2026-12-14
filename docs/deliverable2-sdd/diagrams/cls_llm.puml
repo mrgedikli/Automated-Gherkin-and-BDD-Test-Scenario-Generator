@@ -1,0 +1,39 @@
+@startuml
+!include skin.iuml
+hide circle
+skinparam nodesep 35
+skinparam ranksep 45
+class NormalizationControl <<control>> {
+  + normalize(requirement) : Optional<EarsRequirement>
+}
+interface LlmServiceGateway <<boundary>> {
+  + requestEarsRewrite(text) : String
+}
+class HttpLlmServiceGateway <<boundary>> {
+  - apiKey : String
+  + requestEarsRewrite(text) : String
+}
+class LlmSettings {
+  endpoint : URI
+  model : String
+  apiKeyVariable : String
+  timeout : Duration = 30 s
+}
+class ConsentStore {
+  + isGranted() : boolean
+  + grant()
+}
+class LlmUnavailableException <<exception>>
+class ValidationControl <<control>>
+interface NormalizationDialog <<interface>>
+class FreeTextRequirement <<entity>>
+
+NormalizationControl --> LlmServiceGateway
+NormalizationControl --> ConsentStore
+NormalizationControl --> ValidationControl : <<include UC-4>>
+NormalizationControl --> NormalizationDialog
+NormalizationControl --> FreeTextRequirement
+LlmServiceGateway <|.. HttpLlmServiceGateway
+HttpLlmServiceGateway --> LlmSettings
+HttpLlmServiceGateway ..> LlmUnavailableException : throws
+@enduml
