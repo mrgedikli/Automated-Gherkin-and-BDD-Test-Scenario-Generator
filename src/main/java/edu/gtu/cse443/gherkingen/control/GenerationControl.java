@@ -31,7 +31,7 @@ public final class GenerationControl {
         var rows = new RequirementsFileReader().read(input, inputFormat);
         var validation = new ValidationControl().validate(rows);
         var features = new ScenarioGenerator().generate(validation.valid(), includeNegative,
-                includeBoundary);
+                includeBoundary, validation.report()::add);
         return new GenerationResult(rows.size(), validation.valid().size(), features, validation.report());
     }
 }
