@@ -34,13 +34,16 @@ class JiraGuiTest {
 
     private FakeJira jira;
     private String selection = "SHOP-1 SHOP-2";
+    private String issue = "SHOP-1";
+    private boolean agree = true;
     private String token = TOKEN;
     private final List<String> shown = new ArrayList<>();
 
     private final Dialogs dialogs = new Dialogs() {
         @Override
         public boolean confirm(Component parent, String title, String message, String yes, String no) {
-            return true;
+            shown.add("asked: " + title + ": " + message);
+            return agree;
         }
 
         @Override
@@ -61,6 +64,11 @@ class JiraGuiTest {
         @Override
         public Optional<Path> chooseReportFile(Component parent) {
             return Optional.empty();
+        }
+
+        @Override
+        public Optional<String> askJiraIssue(Component parent) {
+            return Optional.ofNullable(issue);
         }
 
         @Override
@@ -145,6 +153,64 @@ class JiraGuiTest {
         token = null;
         importIssues(window);
         assertTrue(shown.get(1).contains("TEST_JIRA_TOKEN is not set"), shown.toString());
+    }
+
+    private GraphicalInterface exported() throws Exception {
+        GraphicalInterface window = window();
+        SwingUtilities.invokeAndWait(() -> {
+            window.inputField.setText("samples/login.txt");
+            window.directoryField.setText(temp.resolve("out").toString());
+            window.generateButton.doClick();
+        });
+        window.finished.get(20, TimeUnit.SECONDS);
+        SwingUtilities.invokeAndWait(() -> {});
+        return window;
+    }
+
+    @Test
+    void attachIsOffUntilSomethingIsExported() throws Exception {
+        GraphicalInterface window = exported();
+        assertFalse(window.attachItem.isEnabled());
+        SwingUtilities.invokeAndWait(window.exportButton::doClick);
+        assertTrue(window.attachItem.isEnabled());
+        // A new choice makes the result stale, so nothing can be attached any more.
+        SwingUtilities.invokeAndWait(window.negative::doClick);
+        assertFalse(window.attachItem.isEnabled());
+    }
+
+    @Test
+    void theExportedFilesAreAttachedAfterAYes() throws Exception {
+        GraphicalInterface window = exported();
+        SwingUtilities.invokeAndWait(window.exportButton::doClick);
+        SwingUtilities.invokeAndWait(window.attachItem::doClick);
+        window.jiraFinished.get(20, TimeUnit.SECONDS);
+        SwingUtilities.invokeAndWait(() -> {});
+        assertEquals("Attached 1 files to SHOP-1.", window.status.getText());
+        assertEquals(1, jira.seen("POST", "/rest/api/2/issue/SHOP-1/attachments").size());
+        assertEquals(1, jira.seen("POST", "/rest/api/2/issue/SHOP-1/comment").size());
+        assertTrue(shown.stream().anyMatch(text -> text.startsWith("asked: Attach to Jira: 1 file(s) will be "
+                + "attached to SHOP-1 at " + jira.url())), shown.toString());
+    }
+
+    @Test
+    void nothingIsSentWithoutAYesOrWithAWrongKey() throws Exception {
+        GraphicalInterface window = exported();
+        SwingUtilities.invokeAndWait(window.exportButton::doClick);
+        agree = false;
+        SwingUtilities.invokeAndWait(window.attachItem::doClick);
+        issue = "not a key";
+        agree = true;
+        SwingUtilities.invokeAndWait(window.attachItem::doClick);
+        assertTrue(shown.stream().anyMatch(text -> text.contains("is not an issue key")), shown.toString());
+        assertTrue(jira.seen("POST", "/rest/api/2/issue/").isEmpty());
+    }
+
+    @Test
+    void theHelpTellsEveryStep() {
+        for (String needed : List.of("Generate", "Export", "Import from Jira", "Attach to Jira issue",
+                "GHERKINGEN_JIRA_TOKEN", "jira.url", "LLM normalization", "INPUT ERROR")) {
+            assertTrue(HelpText.HOW_TO_USE.contains(needed), needed);
+        }
     }
 
     @Test

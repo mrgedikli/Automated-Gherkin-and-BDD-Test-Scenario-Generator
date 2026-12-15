@@ -111,7 +111,10 @@ java -jar target/gherkingen.jar gui
 ```
 
 Choose a requirements file, press **Generate**, review the preview and the error report, then press
-**Export**. The same result can be exported again in another format.
+**Export**. The same result can be exported again in another format. **Help > How to use** lists every
+step, the input formats, the options, the Jira functions and what to do when something goes wrong.
+**File > Import from Jira...** reads issues; after an export, **File > Attach to Jira issue...** attaches the
+written files to an issue (after a question).
 
 The window opens after a short welcome screen and has a dark theme under **View**. Run the program
 without arguments in a terminal for a welcome and the first commands.
@@ -154,8 +157,8 @@ sent. Without `--llm` nothing leaves the computer.
 ## Jira connection
 
 Requirements often live in Jira. Two commands connect gherkingen to it: `jira import` turns issues into a
-requirements file, and `jira publish` attaches the feature files to an issue. The window has the same
-import under **File > Import from Jira...**.
+requirements file, and `jira publish` attaches the feature files to an issue. The window has both under
+the **File** menu (**Import from Jira...**, **Attach to Jira issue...**).
 
 Settings go into the same `gherkingen.properties` as the LLM settings:
 
@@ -196,8 +199,13 @@ attach without a comment). One query reads at most 500 issues.
 
 The connection uses the REST interface version 2 of Jira Cloud, Server and Data Center, over https only.
 The token is sent in the request header and is never written to a file, a message or a log. It has been
-tested against a stand-in Jira on this computer (real HTTP, paging, login errors, attachments); it has not
-yet been tried against a Jira of a company.
+tested against a stand-in Jira on this computer (real HTTP, paging, login errors, attachments), and on
+15 December 2026 by hand against a free Jira Cloud site: three issues were imported (a story, an EARS
+sentence and a free-text issue), scenarios were generated, and the feature files were attached to two issues
+(the attachment calls were accepted by Jira). It has not been tried against Server or Data Center, or a
+Jira of a company with single sign-on or an access proxy.
+
+How to test it yourself, with a free Jira Cloud site, is in [docs/jira-test-guide.md](docs/jira-test-guide.md).
 
 ## Traceability matrix
 

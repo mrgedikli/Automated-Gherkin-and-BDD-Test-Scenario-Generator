@@ -94,6 +94,9 @@ public final class GraphicalInterface implements UserInteraction {
     final JButton browseDirectory = new JButton("Browse...");
     final JMenuItem openItem = item("Open...", this::chooseInput);
     final JMenuItem jiraItem = item("Import from Jira...", this::importFromJira);
+    final JMenuItem attachItem = item("Attach to Jira issue...", this::attachToJira);
+    /** The files of the last export; empty until something has been written. */
+    private List<Path> exportedFiles = List.of();
     /** Where an import is saved; the next run reads it. Tests change it. */
     Path jiraFile = Path.of(System.getProperty("user.home"), ".gherkingen", "jira", "jira-requirements.txt");
     /** Completes when the running Jira import has been shown. */
@@ -132,6 +135,7 @@ public final class GraphicalInterface implements UserInteraction {
         this.dialogs = dialogs;
         this.llm = llm;
         this.jira = jira;
+        attachItem.setEnabled(false);
         build();
     }
 
@@ -355,6 +359,7 @@ public final class GraphicalInterface implements UserInteraction {
         JMenu file = new JMenu("File");
         file.add(openItem);
         file.add(jiraItem);
+        file.add(attachItem);
         file.add(item("Save report...", reportButton::doClick));
         file.add(item("Exit", frame::dispose));
         JMenu generate = new JMenu("Generate");
@@ -370,10 +375,7 @@ public final class GraphicalInterface implements UserInteraction {
                         + "public works.\nThe three columns are the three of us, the green mark a passed test.\n\n"
                         + "Emre Kaan \u015eahin, Halit Batuhan Aslan, \u00d6mer Faruk Gedikli\n"
                         + "CSE 443, Gebze Technical University")));
-        help.add(item("How to use", () -> dialogs.show(content, "How to use",
-                "1. Choose a .txt or .md requirements file.\n2. Press Generate and review the preview.\n"
-                        + "3. Press Export.\nLLM normalization needs gherkingen.properties and the API key "
-                        + "in an environment variable; see the README.")));
+        help.add(item("How to use", () -> dialogs.show(content, "How to use", HelpText.HOW_TO_USE)));
         bar.add(file);
         bar.add(generate);
         bar.add(view);
@@ -422,6 +424,55 @@ public final class GraphicalInterface implements UserInteraction {
         }).whenComplete((imported, failure) -> SwingUtilities.invokeLater(() -> jiraImported(imported, failure)));
     }
 
+    /** Attaches the files of the last export to a Jira issue, after a question, in the background. */
+    private void attachToJira() {
+        if (!attachItem.isEnabled() || exportedFiles.isEmpty()) return;
+        String key = dialogs.askJiraIssue(content).map(String::strip).orElse("");
+        if (key.isEmpty()) return;
+        if (!key.matches("[A-Za-z][A-Za-z0-9_]*-\\d+")) {
+            dialogs.show(content, "INPUT ERROR", "\"" + key + "\" is not an issue key such as SHOP-12.");
+            return;
+        }
+        String issue = key.toUpperCase(java.util.Locale.ROOT);
+        List<Path> files = exportedFiles;
+        String address;
+        try {
+            address = jira.address();
+        } catch (IOException e) {
+            dialogs.show(content, "INPUT ERROR", FileProblems.explain(e));
+            return;
+        }
+        // Files leave the computer here: nothing is sent without a yes (NFR-33).
+        if (!confirmJiraUpload(address, issue, files)) return;
+        attachItem.setEnabled(false);
+        status.setText("Attaching to " + issue + "...");
+        jiraFinished = new CompletableFuture<>();
+        CompletableFuture.supplyAsync(() -> {
+            try {
+                return new JiraControl(jira.gateway(), message -> {}).publish(issue, files, true);
+            } catch (IOException | JiraUnavailableException e) {
+                throw new CompletionException(e);
+            }
+        }).whenComplete((count, failure) -> SwingUtilities.invokeLater(() -> {
+            attachItem.setEnabled(!exportedFiles.isEmpty());
+            if (failure != null) {
+                Throwable cause = failure.getCause() != null ? failure.getCause() : failure;
+                status.setText("Attaching failed.");
+                dialogs.show(content, "Attach to Jira issue", "INPUT ERROR: "
+                        + (cause instanceof IOException io ? FileProblems.explain(io) : cause.getMessage()));
+            } else {
+                status.setText("Attached " + count + " files to " + issue + ".");
+            }
+            jiraFinished.complete(null);
+        }));
+    }
+
+    @Override
+    public boolean confirmJiraUpload(String address, String key, List<Path> files) {
+        return ask("Attach to Jira", files.size() + " file(s) will be attached to " + key + " at " + address
+                + ", with a comment that lists them.\nContinue?", "Attach", "Cancel");
+    }
+
     private record Imported(Path file, IssueConverter.Draft draft) {}
 
     private void jiraImported(Imported imported, Throwable failure) {
@@ -456,6 +507,8 @@ public final class GraphicalInterface implements UserInteraction {
         summary.setText("");
         showCounts(null);
         errors.setRowCount(0);
+        exportedFiles = List.of();
+        attachItem.setEnabled(false);
         tabs.setTitleAt(1, "Error report (0)");
         status.setText("The choices have changed; press Generate again.");
     }
@@ -560,6 +613,8 @@ public final class GraphicalInterface implements UserInteraction {
         outcome.written().forEach(file -> message.append("  ").append(file.path()).append('\n'));
         outcome.skipped().forEach(path -> message.append("Skipped: ").append(path).append('\n'));
         if (outcome.failure() != null) message.append("INPUT ERROR: ").append(outcome.failure()).append('\n');
+        exportedFiles = outcome.written().stream().map(file -> file.path()).toList();
+        attachItem.setEnabled(!exportedFiles.isEmpty());
         dialogs.show(content, outcome.failure() == null ? "Export completed" : "Export failed", message.toString());
     }
 

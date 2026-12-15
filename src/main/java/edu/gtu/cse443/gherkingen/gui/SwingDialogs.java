@@ -29,8 +29,10 @@ final class SwingDialogs implements Dialogs {
     /** Plain text: a requirement that starts with "<html>" must not be rendered. */
     private JScrollPane text(String message) {
         // Long paths wrap, so the height counts the wrapped lines.
-        int rows = message.lines().mapToInt(line -> 1 + line.length() / 55).sum();
-        JTextArea area = new JTextArea(message, Math.min(14, rows + 1), 55);
+        boolean long_ = message.length() > 1500;
+        int columns = long_ ? 90 : 55;
+        int rows = message.lines().mapToInt(line -> 1 + line.length() / columns).sum();
+        JTextArea area = new JTextArea(message, Math.min(long_ ? 26 : 14, rows + 1), columns);
         area.setEditable(false);
         area.setLineWrap(true);
         area.setWrapStyleWord(true);
@@ -49,6 +51,13 @@ final class SwingDialogs implements Dialogs {
         chooser.setFileFilter(new FileNameExtensionFilter("Requirements (*.txt, *.md)", "txt", "md"));
         return chooser.showOpenDialog(parent) == JFileChooser.APPROVE_OPTION
                 ? Optional.of(chooser.getSelectedFile().toPath()) : Optional.empty();
+    }
+
+    @Override
+    public Optional<String> askJiraIssue(Component parent) {
+        Object answer = JOptionPane.showInputDialog(parent, "Issue that receives the files (for example SHOP-12):",
+                "Attach to Jira issue", JOptionPane.QUESTION_MESSAGE, null, null, "");
+        return answer == null ? Optional.empty() : Optional.of(answer.toString());
     }
 
     @Override
