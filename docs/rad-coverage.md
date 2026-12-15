@@ -1,6 +1,6 @@
 # RAD requirement coverage
 
-How each requirement of RAD Issue 1.1 (Sections 3.2 and 3.3) is covered by the code.
+How each requirement of RAD Issue 1.1 (Sections 3.2 and 3.3), and the optional FR-60 to FR-66 added to it afterwards is covered by the code.
 "Tested" means an automated test exercises it. "By design" and "Checked by hand" have no automated test.
 
 | Requirement | Status | Where | Checked by |
@@ -31,6 +31,11 @@ How each requirement of RAD Issue 1.1 (Sections 3.2 and 3.3) is covered by the c
 | FR-53 | Tested with a stand-in only (note 3) | NormalizationControl, HttpLlmServiceGateway | LlmCliTest, HttpLlmServiceGatewayTest |
 | FR-54 to FR-58 | Tested | NormalizationControl, ScenarioGenerator | LlmCliTest, GraphicalInterfaceTest |
 | FR-59 | Tested with a shorter limit | HttpLlmServiceGateway (30 s) | HttpLlmServiceGatewayTest (with a shorter limit) |
+| FR-60 to FR-62 | Tested | JiraControl, HttpJiraGateway, IssueConverter | JiraCliTest, HttpJiraGatewayTest, IssueConverterTest; by hand on a Jira Cloud site |
+| FR-63 | Tested | JiraCommands, GraphicalInterface (confirmJiraUpload) | JiraCliTest, JiraGuiTest |
+| FR-64 | Tested | HttpJiraGateway, JiraCommands | HttpJiraGatewayTest, JiraCliTest |
+| FR-65 | Tested | JiraSetup, HttpJiraGateway | JiraCliTest, HttpJiraGatewayTest |
+| FR-66 | Tested | TraceabilityFormatter, CommandLineInterface | TraceabilityCliTest, the Cucumber specification |
 | NFR-1 | Tested | CommandLineInterface | RequirementsCliTest.helpListsEveryCommandAndOption |
 | NFR-2 | Tested | ValidationError, ErrorReportFormatter | ErrorReportCliTest |
 | NFR-3 | **Not verified** (note 4) | README | Needs a test with a person |
