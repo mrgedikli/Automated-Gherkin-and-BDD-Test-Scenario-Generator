@@ -13,6 +13,15 @@ import java.util.Properties;
 public final class ConfigurationLoader {
     public static final String FILE_NAME = "gherkingen.properties";
 
+    /**
+     * Reads the LLM settings from a properties file.
+     *
+     * <p>Post: the endpoint is an https address and the model is not empty. The key itself is never
+     * read from the file, only the name of the environment variable that holds it.
+     *
+     * @throws IOException if the file is missing, is not valid UTF-8, has a broken escape or lacks a
+     *         required key (reported as an INPUT ERROR, NFR-9)
+     */
     public LlmSettings load(Path path) throws IOException {
         if (!Files.isRegularFile(path)) {
             throw new IOException("the configuration file " + path + " does not exist");

@@ -39,6 +39,13 @@ public final class ValidationControl {
         return tokenization;
     }
 
+    /**
+     * Checks every requirement with the chain of handlers.
+     *
+     * <p>Post: {@code all} keeps the input order, {@code valid} holds the ones without an INPUT ERROR and
+     * the report holds every error and warning by line. A requirement with an error never stops the
+     * others (FR-35).
+     */
     public ValidationResult validate(List<RawRequirement> rows) {
         return validate(rows, false);
     }

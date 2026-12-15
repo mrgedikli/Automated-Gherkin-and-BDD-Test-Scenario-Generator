@@ -33,6 +33,13 @@ public final class ExportControl {
         this.log = log;
     }
 
+    /**
+     * Writes the features in the output format of the session.
+     *
+     * <p>Pre: the session is in the state PREVIEWING.<br>
+     * Post: the session is in the state FINISHED. A file that exists is replaced only after the user
+     * confirmed it; a refused file is listed as skipped.
+     */
     public ExportResult export(GenerationSession session, List<Feature> features, Path directory) {
         session.moveTo(SessionState.EXPORTING);
         ExportResult result = export(features, session.outputFormat(), directory, session);
@@ -40,7 +47,13 @@ public final class ExportControl {
         return result;
     }
 
-    /** Stops at the first file that cannot be written; the files written before stay (FR-49). */
+    /**
+     * Writes the features in the given format, for example to save a result again in another format.
+     *
+     * <p>Stops at the first file that cannot be written; the files written before stay (FR-49).
+     * A write failure is reported in the result and is not thrown.
+     */
+
     public ExportResult export(List<Feature> features, OutputFormat format, Path directory) {
         return export(features, format, directory, null);
     }
@@ -76,7 +89,14 @@ public final class ExportControl {
         return answer;
     }
 
-    /** Saves the error report to the file the user named (FR-41). */
+    /**
+     * Saves the error report to the file the user named (FR-41).
+     *
+     * <p>Post: the file holds the whole report and the report knows its path.
+     *
+     * @throws IOException if the file cannot be written; the old file is then unchanged (NFR-8)
+     */
+
     public void saveReport(ErrorReport report, Path path) throws IOException {
         writer.write(path, new ErrorReportFormatter().render(report));
         report.markSavedTo(path);

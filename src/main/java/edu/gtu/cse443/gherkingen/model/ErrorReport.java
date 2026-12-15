@@ -26,6 +26,9 @@ public class ErrorReport {
         return createdAt;
     }
 
+    /**
+     * Adds a finding. Invariant: the report only grows; {@link #entries()} stays ordered by line.
+     */
     public void add(ValidationError entry) {
         entries.add(Objects.requireNonNull(entry, "entry"));
     }

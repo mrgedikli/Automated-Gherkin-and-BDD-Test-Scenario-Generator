@@ -32,6 +32,15 @@ public final class GenerationControl {
         this.log = log;
     }
 
+    /**
+     * Reads the requirements file of the session.
+     *
+     * <p>Pre: the session is in the state LOADING and its input file is set.<br>
+     * Post: the session is in the state VALIDATING and the result holds every line that is a requirement.
+     * On failure the session is in the state FAILED.
+     *
+     * @throws IOException if the file cannot be read or is not a .txt or .md file
+     */
     public RequirementsFile load(GenerationSession session) throws IOException {
         log.accept("reading " + session.inputFile());
         try {
@@ -44,6 +53,16 @@ public final class GenerationControl {
         }
     }
 
+    /**
+     * Validates the requirements, normalizes free text when the session asks for it and generates
+     * the features.
+     *
+     * <p>Pre: the session is in the state VALIDATING; {@code file} comes from {@link #load}.<br>
+     * Post: the session is in the state PREVIEWING, or FAILED when no requirement is usable. Nothing is
+     * written to disk; invalid requirements are only listed in the report of the result.
+     *
+     * @throws IllegalStateException if the session asks for normalization and none is configured
+     */
     public GenerationResult generate(GenerationSession session, RequirementsFile file) {
         boolean llm = session.llmNormalizationEnabled();
         if (llm && normalization == null) throw new IllegalStateException("no normalization is configured");
