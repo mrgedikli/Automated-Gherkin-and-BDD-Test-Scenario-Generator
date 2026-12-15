@@ -14,7 +14,8 @@ final class EarsParser implements RequirementParser {
             "(?i)^(then\\s+)?(the\\s+.+?)\\s+shall(?:\\s+(.*))?$");
 
     @Override
-    public Requirement parse(RawRequirement raw, List<String> parts) {
+    public Requirement parse(RawRequirement raw, List<Token> tokens) {
+        List<String> parts = tokens.stream().map(Token::text).toList();
         int start = 0;
         while (start < parts.size() && !RESPONSE.matcher(parts.get(start)).matches()) start++;
         List<Clause> clauses = new ArrayList<>();

@@ -33,7 +33,7 @@ final class FeatureAssembler {
         }
     }
 
-    List<Feature> features() {
+    List<Feature> assemble() {
         List<Feature> features = new ArrayList<>();
         Set<String> fileNames = new HashSet<>();
         for (Group group : groups.values()) {

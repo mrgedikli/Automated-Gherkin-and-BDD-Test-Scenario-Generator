@@ -13,7 +13,7 @@ final class PipelineContext {
     final RawRequirement raw;
     final Map<String, Integer> seenIds;
     final ErrorReport report;
-    List<String> tokens = List.of();
+    List<Token> tokens = List.of();
     Requirement requirement;
     boolean normalizationEnabled;
 

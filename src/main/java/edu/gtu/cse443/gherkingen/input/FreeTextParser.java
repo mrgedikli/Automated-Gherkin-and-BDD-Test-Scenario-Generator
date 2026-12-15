@@ -7,7 +7,7 @@ import edu.gtu.cse443.gherkingen.model.Requirement;
 
 final class FreeTextParser implements RequirementParser {
     @Override
-    public Requirement parse(RawRequirement raw, List<String> tokens) {
+    public Requirement parse(RawRequirement raw, List<Token> tokens) {
         return new FreeTextRequirement(raw.id(), raw.text(), raw.line(), raw.feature());
     }
 }

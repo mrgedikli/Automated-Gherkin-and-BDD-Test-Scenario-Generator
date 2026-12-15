@@ -6,21 +6,21 @@ import java.util.Locale;
 
 /** Splits a sentence at its clause boundaries; commas inside quoted UI labels are kept. */
 final class Tokenizer {
-    List<String> tokenize(String text) {
+    List<Token> tokenize(String text) {
         String sentence = calm(text).replaceFirst("\\.$", "");
-        List<String> parts = new ArrayList<>();
+        List<Token> parts = new ArrayList<>();
         boolean quoted = false;
         int start = 0;
         for (int i = 0; i < sentence.length(); i++) {
             char c = sentence.charAt(i);
             if (c == '"') quoted = !quoted;
             if (c == ',' && !quoted && !groupsThousands(sentence, i)) {
-                parts.add(sentence.substring(start, i).strip());
+                parts.add(new Token(sentence.substring(start, i).strip()));
                 start = i + 1;
             }
         }
         if (quoted) return List.of();
-        parts.add(sentence.substring(start).strip());
+        parts.add(new Token(sentence.substring(start).strip()));
         return parts;
     }
 
