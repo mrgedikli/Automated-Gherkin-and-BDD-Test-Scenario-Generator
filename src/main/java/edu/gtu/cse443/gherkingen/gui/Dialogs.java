@@ -15,4 +15,9 @@ interface Dialogs {
     Optional<Path> chooseDirectory(Component parent);
 
     Optional<Path> chooseReportFile(Component parent);
+
+    /** Issue keys or a JQL query for the Jira import; empty if the user cancels. */
+    default Optional<String> askJiraSelection(Component parent) {
+        return Optional.empty();
+    }
 }

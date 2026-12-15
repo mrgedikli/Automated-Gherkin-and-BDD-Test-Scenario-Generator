@@ -53,8 +53,9 @@ final class Banner {
 
     static void quickStart(PrintWriter out, Ansi ansi) {
         out.println("Quick start:");
-        for (String command : new String[] {"generate <file>   write .feature files", "gui               open the window",
-                "--help            all commands and options"}) {
+        for (String command : new String[] {"generate <file>    write .feature files",
+                "gui                open the window", "jira import <key>  read requirements from Jira",
+                "--help             all commands and options"}) {
             out.println(paint(ansi, "32", "  java -jar gherkingen.jar " + command));
         }
     }

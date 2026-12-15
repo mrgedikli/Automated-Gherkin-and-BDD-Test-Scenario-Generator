@@ -33,6 +33,18 @@ Feature: Generating Gherkin from requirements
       Then the system does not display an error message
       """
 
+  Scenario: A traceability matrix lists each requirement with its scenarios
+    When I generate from "login.txt" with a traceability matrix "matrix.md"
+    Then the exit code is 0
+    And the file "matrix.md" contains:
+      """
+      | Requirement | Line | Text | File | Positive | Negative | Boundary | Status |
+      | --- | ---: | --- | --- | ---: | ---: | ---: | --- |
+      | REQ-1 | 2 | When the user enters a wrong password, the system shall display an error message. | user_login.feature | 1 | 0 | 0 | covered |
+      | REQ-2 | 3 | While the account is locked, when the user signs in, the system shall reject the request. | user_login.feature | 1 | 0 | 0 | covered |
+      2 of 2 requirements are covered by scenarios.
+      """
+
   Scenario: Markdown output
     When I generate from "login.txt" with "--out markdown"
     Then the file "user_login.md" contains:

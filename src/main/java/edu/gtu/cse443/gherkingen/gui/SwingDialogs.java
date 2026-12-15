@@ -52,6 +52,14 @@ final class SwingDialogs implements Dialogs {
     }
 
     @Override
+    public Optional<String> askJiraSelection(Component parent) {
+        Object answer = JOptionPane.showInputDialog(parent,
+                "Issue keys (for example SHOP-1 SHOP-2) or a JQL query (for example project = SHOP):",
+                "Import from Jira", JOptionPane.QUESTION_MESSAGE, null, null, "");
+        return answer == null ? Optional.empty() : Optional.of(answer.toString());
+    }
+
+    @Override
     public Optional<Path> chooseDirectory(Component parent) {
         JFileChooser chooser = new JFileChooser(".");
         chooser.setFileSelectionMode(JFileChooser.DIRECTORIES_ONLY);

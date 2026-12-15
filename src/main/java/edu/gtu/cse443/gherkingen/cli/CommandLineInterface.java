@@ -4,11 +4,14 @@ import edu.gtu.cse443.gherkingen.control.ExportControl;
 import edu.gtu.cse443.gherkingen.control.FileProblems;
 import edu.gtu.cse443.gherkingen.control.GenerationControl;
 import edu.gtu.cse443.gherkingen.control.GenerationResult;
+import edu.gtu.cse443.gherkingen.control.JiraSetup;
 import edu.gtu.cse443.gherkingen.control.LlmSetup;
 import edu.gtu.cse443.gherkingen.control.UserInteraction;
 import edu.gtu.cse443.gherkingen.input.RequirementsFile;
 import edu.gtu.cse443.gherkingen.llm.NormalizationControl;
 import edu.gtu.cse443.gherkingen.model.Feature;
+import edu.gtu.cse443.gherkingen.output.SafeFileWriter;
+import edu.gtu.cse443.gherkingen.output.TraceabilityFormatter;
 import edu.gtu.cse443.gherkingen.model.GenerationSession;
 import edu.gtu.cse443.gherkingen.model.SessionState;
 import java.awt.GraphicsEnvironment;
@@ -38,7 +41,12 @@ public final class CommandLineInterface {
     }
 
     /** What the program takes from its surroundings; tests replace it. */
-    public record Context(LlmSetup llm, Function<PrintWriter, UserInteraction> user, boolean welcome, Window window) {
+    public record Context(LlmSetup llm, Function<PrintWriter, UserInteraction> user, boolean welcome, Window window,
+                          JiraSetup jira) {
+        public Context(LlmSetup llm, Function<PrintWriter, UserInteraction> user, boolean welcome, Window window) {
+            this(llm, user, welcome, window, JiraSetup.system());
+        }
+
         public Context(LlmSetup llm, Function<PrintWriter, UserInteraction> user) {
             this(llm, user, false);
         }
@@ -52,7 +60,8 @@ public final class CommandLineInterface {
         }
 
         public static Context system(Window window) {
-            return new Context(LlmSetup.system(), ConsoleInteraction::new, Terminal.isInteractive(), window);
+            return new Context(LlmSetup.system(), ConsoleInteraction::new, Terminal.isInteractive(), window,
+                    JiraSetup.system());
         }
     }
 
@@ -67,6 +76,7 @@ public final class CommandLineInterface {
         CommandLine cli = new CommandLine(new CommandLineInterface())
                 .addSubcommand(new Generate(context))
                 .addSubcommand(new Gui(context))
+                .addSubcommand(JiraCommands.create(context))
                 .setOut(out).setErr(err);
         cli.setParameterExceptionHandler((error, arguments) -> {
             err.println("INPUT ERROR: " + error.getMessage());
@@ -195,6 +205,9 @@ public final class CommandLineInterface {
                     reportSaved = reports.save(result.report(), options.reportFile, export);
                 }
             }
+            if (options.traceabilityFile != null && !saveTraceability(result, session, user, out, err)) {
+                reportSaved = false;
+            }
             new PreviewView(out).show(result, session);
             if (session.state() == SessionState.PREVIEWING) {
                 if (options.previewOnly) {
@@ -211,6 +224,39 @@ public final class CommandLineInterface {
             }
             if (!reportSaved) return 2;
             return result.report().hasErrors() ? 1 : 0;
+        }
+
+        /** Writes the traceability matrix; false after an INPUT ERROR. Like the report, it is not saved by a preview. */
+        private boolean saveTraceability(GenerationResult result, GenerationSession session, UserInteraction user,
+                                         PrintWriter out, PrintWriter err) {
+            Path file = options.traceabilityFile;
+            if (options.previewOnly) {
+                out.println("Preview only: the traceability matrix was not saved.");
+                return true;
+            }
+            if (isInput(file) || isOutput(file, result.features(), session)
+                    || (options.reportFile != null && sameFile(file, options.reportFile))) {
+                err.println("INPUT ERROR: the traceability file " + file + " is also another file of this run");
+                return false;
+            }
+            if (Files.isRegularFile(file) && !user.confirmOverwrite(file)) {
+                out.println("Skipped: " + file);
+                return true;
+            }
+            try {
+                new SafeFileWriter().write(file, new TraceabilityFormatter()
+                        .render(result.features(), result.report(), session.outputFormat()));
+                out.println("Written: " + file);
+                return true;
+            } catch (IOException e) {
+                err.println("INPUT ERROR: cannot write " + file + ": " + FileProblems.explain(e));
+                return false;
+            }
+        }
+
+        private static boolean sameFile(Path first, Path second) {
+            return first.toAbsolutePath().normalize().toString()
+                    .equalsIgnoreCase(second.toAbsolutePath().normalize().toString());
         }
 
         /** Whether an exported feature would be written to this path. */

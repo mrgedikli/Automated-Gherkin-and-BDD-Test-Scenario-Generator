@@ -151,6 +151,62 @@ The program asks once before it sends anything to a third party (the answer is r
 scenarios `@llm-normalized`. Both questions need a terminal or the window. Only free-text requirements are
 sent. Without `--llm` nothing leaves the computer.
 
+## Jira connection
+
+Requirements often live in Jira. Two commands connect gherkingen to it: `jira import` turns issues into a
+requirements file, and `jira publish` attaches the feature files to an issue. The window has the same
+import under **File > Import from Jira...**.
+
+Settings go into the same `gherkingen.properties` as the LLM settings:
+
+```properties
+jira.url=https://company.atlassian.net
+# Jira Cloud: the e-mail of the account. Leave it out for a personal access token (Server, Data Center).
+jira.user=me@company.com
+# Optional: the environment variable that holds the token (default GHERKINGEN_JIRA_TOKEN)
+jira.tokenVariable=GHERKINGEN_JIRA_TOKEN
+# Optional: cloud or server; guessed from the address (atlassian.net is Cloud)
+jira.flavor=cloud
+```
+
+Put the token in that environment variable, never in the file. Create it under the Atlassian account
+settings (Security, API tokens).
+
+```powershell
+$env:GHERKINGEN_JIRA_TOKEN = "<your token>"
+java -jar target/gherkingen.jar jira import SHOP-12 SHOP-13
+java -jar target/gherkingen.jar jira import --jql "project = SHOP AND status = 'Ready for test'"
+java -jar target/gherkingen.jar generate jira-requirements.txt --negative --boundary --traceability matrix.md
+java -jar target/gherkingen.jar jira publish SHOP-12 features/cart.feature
+```
+
+What an issue becomes:
+
+| The issue holds | The requirements file gets |
+| --- | --- |
+| "As a ..., I want ..." and Given/When/Then lines | a user story with its criteria |
+| a sentence with "shall" | an EARS requirement; with several sentences the IDs are `SHOP-12`, `SHOP-12.2`, ... |
+| neither | its title as free text, which needs `--llm` or a rewrite |
+
+The issue key is the requirement ID, so every scenario is tagged with it (`@SHOP-12`) and can be found
+again in Jira. Issues are grouped by their epic (or project) into features. The file is a normal
+requirements file: read it, correct it, keep it in version control. `jira import` asks before it replaces
+a file; `jira publish` asks before anything leaves the computer (`--yes` for pipelines, `--no-comment` to
+attach without a comment). One query reads at most 500 issues.
+
+The connection uses the REST interface version 2 of Jira Cloud, Server and Data Center, over https only.
+The token is sent in the request header and is never written to a file, a message or a log. It has been
+tested against a stand-in Jira on this computer (real HTTP, paging, login errors, attachments); it has not
+yet been tried against a Jira of a company.
+
+## Traceability matrix
+
+`generate ... --traceability matrix.md` also writes a Markdown table that shows, for each requirement,
+its line, the file that holds its scenarios, how many positive, negative and boundary scenarios it has,
+and the reason when there is none. It answers the question of an audit or a review: "which test covers
+this requirement?". Like the error report, a preview does not save it and an existing file is replaced
+only after a yes.
+
 ## Third-party libraries
 
 | Library | Use | Licence |

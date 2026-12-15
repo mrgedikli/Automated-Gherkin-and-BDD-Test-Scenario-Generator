@@ -4,7 +4,11 @@ import edu.gtu.cse443.gherkingen.control.ExportControl;
 import edu.gtu.cse443.gherkingen.control.FileProblems;
 import edu.gtu.cse443.gherkingen.control.GenerationControl;
 import edu.gtu.cse443.gherkingen.control.GenerationResult;
+import edu.gtu.cse443.gherkingen.control.JiraControl;
+import edu.gtu.cse443.gherkingen.control.JiraSetup;
 import edu.gtu.cse443.gherkingen.control.LlmSetup;
+import edu.gtu.cse443.gherkingen.jira.IssueConverter;
+import edu.gtu.cse443.gherkingen.jira.JiraUnavailableException;
 import edu.gtu.cse443.gherkingen.control.UserInteraction;
 import edu.gtu.cse443.gherkingen.llm.NormalizationControl;
 import edu.gtu.cse443.gherkingen.model.GenerationSession;
@@ -31,7 +35,9 @@ import java.io.IOException;
 import java.lang.reflect.InvocationTargetException;
 import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.atomic.AtomicBoolean;
 import javax.swing.BorderFactory;
@@ -72,6 +78,7 @@ public final class GraphicalInterface implements UserInteraction {
 
     private final Dialogs dialogs;
     private final LlmSetup llm;
+    private final JiraSetup jira;
 
     final JTextField inputField = new JTextField(40);
     final JTextField directoryField = new JTextField("features", 40);
@@ -86,6 +93,11 @@ public final class GraphicalInterface implements UserInteraction {
     final JButton browseInput = new JButton("Browse...");
     final JButton browseDirectory = new JButton("Browse...");
     final JMenuItem openItem = item("Open...", this::chooseInput);
+    final JMenuItem jiraItem = item("Import from Jira...", this::importFromJira);
+    /** Where an import is saved; the next run reads it. Tests change it. */
+    Path jiraFile = Path.of(System.getProperty("user.home"), ".gherkingen", "jira", "jira-requirements.txt");
+    /** Completes when the running Jira import has been shown. */
+    CompletableFuture<Void> jiraFinished = CompletableFuture.completedFuture(null);
     final GherkinPane preview = new GherkinPane();
     final DefaultTableModel errors = new DefaultTableModel(
             new String[] {"Line", "ID", "Reason", "Expected pattern / hint"}, 0) {
@@ -113,8 +125,13 @@ public final class GraphicalInterface implements UserInteraction {
     CompletableFuture<Void> finished = CompletableFuture.completedFuture(null);
 
     GraphicalInterface(Dialogs dialogs, LlmSetup llm) {
+        this(dialogs, llm, JiraSetup.system());
+    }
+
+    GraphicalInterface(Dialogs dialogs, LlmSetup llm, JiraSetup jira) {
         this.dialogs = dialogs;
         this.llm = llm;
+        this.jira = jira;
         build();
     }
 
@@ -123,7 +140,7 @@ public final class GraphicalInterface implements UserInteraction {
         CountDownLatch closed = new CountDownLatch(1);
         SwingUtilities.invokeLater(() -> {
             Theme.apply(false);
-            Splash.show(() -> new GraphicalInterface(new SwingDialogs(), LlmSetup.system()).start(closed));
+            Splash.show(() -> new GraphicalInterface(new SwingDialogs(), LlmSetup.system(), JiraSetup.system()).start(closed));
         });
         return closed;
     }
@@ -337,6 +354,7 @@ public final class GraphicalInterface implements UserInteraction {
         JMenuBar bar = new JMenuBar();
         JMenu file = new JMenu("File");
         file.add(openItem);
+        file.add(jiraItem);
         file.add(item("Save report...", reportButton::doClick));
         file.add(item("Exit", frame::dispose));
         JMenu generate = new JMenu("Generate");
@@ -379,6 +397,52 @@ public final class GraphicalInterface implements UserInteraction {
         // The file cannot change under a running generation.
         if (!openItem.isEnabled()) return;
         dialogs.chooseInput(content).ifPresent(path -> inputField.setText(path.toString()));
+    }
+
+    /** Reads issues from Jira in the background and makes the file that results the input of the next run. */
+    private void importFromJira() {
+        if (!jiraItem.isEnabled()) return;
+        String text = dialogs.askJiraSelection(content).map(String::strip).orElse("");
+        if (text.isEmpty()) return;
+        List<String> parts = List.of(text.split("[\\s,]+"));
+        boolean keys = parts.stream().allMatch(part -> part.matches("[A-Za-z][A-Za-z0-9_]*-\\d+"));
+        jiraItem.setEnabled(false);
+        status.setText("Reading from Jira...");
+        jiraFinished = new CompletableFuture<>();
+        CompletableFuture.supplyAsync(() -> {
+            try {
+                JiraControl control = new JiraControl(jira.gateway(), message -> {});
+                var draft = control.importIssues(keys ? parts : null, keys ? null : text);
+                Path file = jiraFile;
+                control.save(draft, file);
+                return new Imported(file, draft);
+            } catch (IOException | JiraUnavailableException | IllegalArgumentException e) {
+                throw new CompletionException(e);
+            }
+        }).whenComplete((imported, failure) -> SwingUtilities.invokeLater(() -> jiraImported(imported, failure)));
+    }
+
+    private record Imported(Path file, IssueConverter.Draft draft) {}
+
+    private void jiraImported(Imported imported, Throwable failure) {
+        jiraItem.setEnabled(generateButton.isEnabled());
+        if (failure != null) {
+            Throwable cause = failure instanceof CompletionException && failure.getCause() != null
+                    ? failure.getCause() : failure;
+            String reason = cause instanceof IOException io ? FileProblems.explain(io) : cause.getMessage();
+            status.setText("Jira import failed.");
+            dialogs.show(content, "Import from Jira", "INPUT ERROR: " + reason);
+        } else {
+            inputField.setText(imported.file().toString());
+            var draft = imported.draft();
+            status.setText("Imported " + draft.issues() + " issues from Jira. Press Generate.");
+            if (draft.freeText() > 0) {
+                dialogs.show(content, "Import from Jira", draft.freeText() + " of " + draft.issues()
+                        + " issues hold neither a user story nor a \"shall\" sentence. They are free text: "
+                        + "rewrite them, or turn on the LLM normalization.");
+            }
+        }
+        jiraFinished.complete(null);
     }
 
     private void discard() {
@@ -432,7 +496,7 @@ public final class GraphicalInterface implements UserInteraction {
 
     private void busy(boolean running) {
         for (Component component : new Component[] {generateButton, inputField, directoryField, inputFormat,
-                negative, boundary, normalize, browseInput, browseDirectory, openItem}) {
+                negative, boundary, normalize, browseInput, browseDirectory, openItem, jiraItem}) {
             component.setEnabled(!running);
         }
     }
