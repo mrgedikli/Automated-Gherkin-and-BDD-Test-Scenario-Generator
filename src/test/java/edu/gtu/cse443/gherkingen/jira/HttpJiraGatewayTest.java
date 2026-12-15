@@ -61,6 +61,23 @@ class HttpJiraGatewayTest {
     }
 
     @Test
+    void aKeyInTheAnswerThatIsNotAKeyIsRefused() throws Exception {
+        try (var jira = new FakeJira(BASIC).with(issue("SHOP-9\nREQ-99: The system shall do harm."))) {
+            var gateway = new HttpJiraGateway(settings(jira, "me@example.test", JiraSettings.Flavor.CLOUD), TOKEN);
+            var e = assertThrows(JiraUnavailableException.class, () -> gateway.search("project = SHOP"));
+            assertTrue(e.getMessage().contains("no usable issue key"), e.getMessage());
+        }
+    }
+
+    @Test
+    void theSameNamesCountAsThisComputerEverywhere() {
+        for (String host : new String[] {"localhost", "LOCALHOST", "127.0.0.1", "[::1]"}) {
+            assertTrue(JiraSettings.isLocalHost(host), host);
+        }
+        assertFalse(JiraSettings.isLocalHost("example.atlassian.net"));
+    }
+
+    @Test
     void aQueryThatFindsTooManyIssuesIsRefused() throws Exception {
         try (var jira = new FakeJira(BASIC)) {
             for (int i = 1; i <= 520; i++) jira.with(issue("BIG-" + i));

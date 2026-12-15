@@ -415,6 +415,7 @@ public final class GraphicalInterface implements UserInteraction {
             try {
                 JiraControl control = new JiraControl(jira.gateway(), message -> {});
                 var draft = control.importIssues(keys ? parts : null, keys ? null : text);
+                // The program's own folder (~/.gherkingen/jira), not a file of the user: replaced on every import.
                 Path file = jiraFile;
                 control.save(draft, file);
                 return new Imported(file, draft);

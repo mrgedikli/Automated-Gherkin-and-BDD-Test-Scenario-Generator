@@ -181,7 +181,11 @@ public final class HttpJiraGateway implements JiraGateway {
 
     private JiraIssue read(JsonNode issue) throws JiraUnavailableException {
         String key = issue.path("key").asText("");
-        if (key.isEmpty()) throw new JiraUnavailableException("the answer holds no issue key");
+        // The key ends up as a requirement ID and in a comment line of the file, so a line break or
+        // another requirement in the answer must not get through.
+        if (!KEY.matcher(key).matches()) {
+            throw new JiraUnavailableException("the answer holds no usable issue key");
+        }
         JsonNode fields = issue.path("fields");
         String base = settings.url().toString().replaceAll("/+$", "");
         return new JiraIssue(key, fields.path("summary").asText(""), text(fields.path("description")),

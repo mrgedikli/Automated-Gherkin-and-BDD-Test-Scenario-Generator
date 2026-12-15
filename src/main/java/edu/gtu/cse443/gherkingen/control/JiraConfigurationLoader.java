@@ -44,7 +44,7 @@ public final class JiraConfigurationLoader {
             throw new IOException("jira.url in " + path + " is not a valid address");
         }
         String scheme = url.getScheme().toLowerCase(Locale.ROOT);
-        boolean local = "localhost".equalsIgnoreCase(url.getHost()) || "127.0.0.1".equals(url.getHost());
+        boolean local = JiraSettings.isLocalHost(url.getHost());
         if (!scheme.equals("https") && !(scheme.equals("http") && local)) {
             throw new IOException("jira.url in " + path + " must be an https address");
         }

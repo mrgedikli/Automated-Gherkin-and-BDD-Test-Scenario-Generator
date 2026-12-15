@@ -40,7 +40,12 @@ public record JiraSettings(URI url, String user, String tokenVariable, Flavor fl
 
     /** True for an address on this computer, where tests may use plain http. */
     public boolean isLocal() {
-        String host = url.getHost();
-        return "localhost".equalsIgnoreCase(host) || "127.0.0.1".equals(host) || "[::1]".equals(host);
+        return isLocalHost(url.getHost());
+    }
+
+    /** True for the names of this computer; the one rule for the settings file and for the gateway. */
+    public static boolean isLocalHost(String host) {
+        return "localhost".equalsIgnoreCase(host) || "127.0.0.1".equals(host) || "[::1]".equals(host)
+                || "::1".equals(host);
     }
 }
