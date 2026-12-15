@@ -15,4 +15,14 @@ interface Dialogs {
     Optional<Path> chooseDirectory(Component parent);
 
     Optional<Path> chooseReportFile(Component parent);
+
+    /** The key of the issue that receives the files, for example SHOP-12; empty if the user cancels. */
+    default Optional<String> askJiraIssue(Component parent) {
+        return Optional.empty();
+    }
+
+    /** Issue keys or a JQL query for the Jira import; empty if the user cancels. */
+    default Optional<String> askJiraSelection(Component parent) {
+        return Optional.empty();
+    }
 }

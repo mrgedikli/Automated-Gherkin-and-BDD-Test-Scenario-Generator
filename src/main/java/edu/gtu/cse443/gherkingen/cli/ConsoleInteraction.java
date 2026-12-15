@@ -19,6 +19,11 @@ final class ConsoleInteraction implements UserInteraction {
     }
 
     @Override
+    public boolean confirmJiraUpload(String address, String key, java.util.List<Path> files) {
+        return yes(files.size() + " file(s) will be attached to " + key + " at " + address + ". Continue? (y/n): ");
+    }
+
+    @Override
     public boolean confirmThirdPartyUse() {
         return yes("Free-text requirements will be sent to the configured LLM Service. Continue? (y/n): ");
     }

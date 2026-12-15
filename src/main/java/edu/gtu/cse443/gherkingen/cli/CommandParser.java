@@ -33,6 +33,9 @@ final class CommandParser {
     @Option(names = "--report", paramLabel = "<file>",
             description = "Also save the error report to a file (default: only displayed).")
     Path reportFile;
+    @Option(names = "--traceability", paramLabel = "<file>",
+            description = "Also save a Markdown traceability matrix: requirement, file and scenarios.")
+    Path traceabilityFile;
     @Option(names = "--verbose", description = "Log each processing step.")
     boolean verbose;
 

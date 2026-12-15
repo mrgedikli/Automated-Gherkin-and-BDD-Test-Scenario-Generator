@@ -4,7 +4,11 @@ import edu.gtu.cse443.gherkingen.control.ExportControl;
 import edu.gtu.cse443.gherkingen.control.FileProblems;
 import edu.gtu.cse443.gherkingen.control.GenerationControl;
 import edu.gtu.cse443.gherkingen.control.GenerationResult;
+import edu.gtu.cse443.gherkingen.control.JiraControl;
+import edu.gtu.cse443.gherkingen.control.JiraSetup;
 import edu.gtu.cse443.gherkingen.control.LlmSetup;
+import edu.gtu.cse443.gherkingen.jira.IssueConverter;
+import edu.gtu.cse443.gherkingen.jira.JiraUnavailableException;
 import edu.gtu.cse443.gherkingen.control.UserInteraction;
 import edu.gtu.cse443.gherkingen.llm.NormalizationControl;
 import edu.gtu.cse443.gherkingen.model.GenerationSession;
@@ -31,7 +35,9 @@ import java.io.IOException;
 import java.lang.reflect.InvocationTargetException;
 import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.atomic.AtomicBoolean;
 import javax.swing.BorderFactory;
@@ -72,6 +78,7 @@ public final class GraphicalInterface implements UserInteraction {
 
     private final Dialogs dialogs;
     private final LlmSetup llm;
+    private final JiraSetup jira;
 
     final JTextField inputField = new JTextField(40);
     final JTextField directoryField = new JTextField("features", 40);
@@ -86,6 +93,14 @@ public final class GraphicalInterface implements UserInteraction {
     final JButton browseInput = new JButton("Browse...");
     final JButton browseDirectory = new JButton("Browse...");
     final JMenuItem openItem = item("Open...", this::chooseInput);
+    final JMenuItem jiraItem = item("Import from Jira...", this::importFromJira);
+    final JMenuItem attachItem = item("Attach to Jira issue...", this::attachToJira);
+    /** The files of the last export; empty until something has been written. */
+    private List<Path> exportedFiles = List.of();
+    /** Where an import is saved; the next run reads it. Tests change it. */
+    Path jiraFile = Path.of(System.getProperty("user.home"), ".gherkingen", "jira", "jira-requirements.txt");
+    /** Completes when the running Jira import has been shown. */
+    CompletableFuture<Void> jiraFinished = CompletableFuture.completedFuture(null);
     final GherkinPane preview = new GherkinPane();
     final DefaultTableModel errors = new DefaultTableModel(
             new String[] {"Line", "ID", "Reason", "Expected pattern / hint"}, 0) {
@@ -113,8 +128,14 @@ public final class GraphicalInterface implements UserInteraction {
     CompletableFuture<Void> finished = CompletableFuture.completedFuture(null);
 
     GraphicalInterface(Dialogs dialogs, LlmSetup llm) {
+        this(dialogs, llm, JiraSetup.system());
+    }
+
+    GraphicalInterface(Dialogs dialogs, LlmSetup llm, JiraSetup jira) {
         this.dialogs = dialogs;
         this.llm = llm;
+        this.jira = jira;
+        attachItem.setEnabled(false);
         build();
     }
 
@@ -123,7 +144,7 @@ public final class GraphicalInterface implements UserInteraction {
         CountDownLatch closed = new CountDownLatch(1);
         SwingUtilities.invokeLater(() -> {
             Theme.apply(false);
-            Splash.show(() -> new GraphicalInterface(new SwingDialogs(), LlmSetup.system()).start(closed));
+            Splash.show(() -> new GraphicalInterface(new SwingDialogs(), LlmSetup.system(), JiraSetup.system()).start(closed));
         });
         return closed;
     }
@@ -337,6 +358,8 @@ public final class GraphicalInterface implements UserInteraction {
         JMenuBar bar = new JMenuBar();
         JMenu file = new JMenu("File");
         file.add(openItem);
+        file.add(jiraItem);
+        file.add(attachItem);
         file.add(item("Save report...", reportButton::doClick));
         file.add(item("Exit", frame::dispose));
         JMenu generate = new JMenu("Generate");
@@ -352,10 +375,7 @@ public final class GraphicalInterface implements UserInteraction {
                         + "public works.\nThe three columns are the three of us, the green mark a passed test.\n\n"
                         + "Emre Kaan \u015eahin, Halit Batuhan Aslan, \u00d6mer Faruk Gedikli\n"
                         + "CSE 443, Gebze Technical University")));
-        help.add(item("How to use", () -> dialogs.show(content, "How to use",
-                "1. Choose a .txt or .md requirements file.\n2. Press Generate and review the preview.\n"
-                        + "3. Press Export.\nLLM normalization needs gherkingen.properties and the API key "
-                        + "in an environment variable; see the README.")));
+        help.add(item("How to use", () -> dialogs.show(content, "How to use", HelpText.HOW_TO_USE)));
         bar.add(file);
         bar.add(generate);
         bar.add(view);
@@ -381,6 +401,102 @@ public final class GraphicalInterface implements UserInteraction {
         dialogs.chooseInput(content).ifPresent(path -> inputField.setText(path.toString()));
     }
 
+    /** Reads issues from Jira in the background and makes the file that results the input of the next run. */
+    private void importFromJira() {
+        if (!jiraItem.isEnabled()) return;
+        String text = dialogs.askJiraSelection(content).map(String::strip).orElse("");
+        if (text.isEmpty()) return;
+        List<String> parts = List.of(text.split("[\\s,]+"));
+        boolean keys = parts.stream().allMatch(part -> part.matches("[A-Za-z][A-Za-z0-9_]*-\\d+"));
+        jiraItem.setEnabled(false);
+        status.setText("Reading from Jira...");
+        jiraFinished = new CompletableFuture<>();
+        CompletableFuture.supplyAsync(() -> {
+            try {
+                JiraControl control = new JiraControl(jira.gateway(), message -> {});
+                var draft = control.importIssues(keys ? parts : null, keys ? null : text);
+                // The program's own folder (~/.gherkingen/jira), not a file of the user: replaced on every import.
+                Path file = jiraFile;
+                control.save(draft, file);
+                return new Imported(file, draft);
+            } catch (IOException | JiraUnavailableException | IllegalArgumentException e) {
+                throw new CompletionException(e);
+            }
+        }).whenComplete((imported, failure) -> SwingUtilities.invokeLater(() -> jiraImported(imported, failure)));
+    }
+
+    /** Attaches the files of the last export to a Jira issue, after a question, in the background. */
+    private void attachToJira() {
+        if (!attachItem.isEnabled() || exportedFiles.isEmpty()) return;
+        String key = dialogs.askJiraIssue(content).map(String::strip).orElse("");
+        if (key.isEmpty()) return;
+        if (!key.matches("[A-Za-z][A-Za-z0-9_]*-\\d+")) {
+            dialogs.show(content, "INPUT ERROR", "\"" + key + "\" is not an issue key such as SHOP-12.");
+            return;
+        }
+        String issue = key.toUpperCase(java.util.Locale.ROOT);
+        List<Path> files = exportedFiles;
+        String address;
+        try {
+            address = jira.address();
+        } catch (IOException e) {
+            dialogs.show(content, "INPUT ERROR", FileProblems.explain(e));
+            return;
+        }
+        // Files leave the computer here: nothing is sent without a yes (NFR-33).
+        if (!confirmJiraUpload(address, issue, files)) return;
+        attachItem.setEnabled(false);
+        status.setText("Attaching to " + issue + "...");
+        jiraFinished = new CompletableFuture<>();
+        CompletableFuture.supplyAsync(() -> {
+            try {
+                return new JiraControl(jira.gateway(), message -> {}).publish(issue, files, true);
+            } catch (IOException | JiraUnavailableException e) {
+                throw new CompletionException(e);
+            }
+        }).whenComplete((count, failure) -> SwingUtilities.invokeLater(() -> {
+            attachItem.setEnabled(!exportedFiles.isEmpty());
+            if (failure != null) {
+                Throwable cause = failure.getCause() != null ? failure.getCause() : failure;
+                status.setText("Attaching failed.");
+                dialogs.show(content, "Attach to Jira issue", "INPUT ERROR: "
+                        + (cause instanceof IOException io ? FileProblems.explain(io) : cause.getMessage()));
+            } else {
+                status.setText("Attached " + count + " files to " + issue + ".");
+            }
+            jiraFinished.complete(null);
+        }));
+    }
+
+    @Override
+    public boolean confirmJiraUpload(String address, String key, List<Path> files) {
+        return ask("Attach to Jira", files.size() + " file(s) will be attached to " + key + " at " + address
+                + ", with a comment that lists them.\nContinue?", "Attach", "Cancel");
+    }
+
+    private record Imported(Path file, IssueConverter.Draft draft) {}
+
+    private void jiraImported(Imported imported, Throwable failure) {
+        jiraItem.setEnabled(generateButton.isEnabled());
+        if (failure != null) {
+            Throwable cause = failure instanceof CompletionException && failure.getCause() != null
+                    ? failure.getCause() : failure;
+            String reason = cause instanceof IOException io ? FileProblems.explain(io) : cause.getMessage();
+            status.setText("Jira import failed.");
+            dialogs.show(content, "Import from Jira", "INPUT ERROR: " + reason);
+        } else {
+            inputField.setText(imported.file().toString());
+            var draft = imported.draft();
+            status.setText("Imported " + draft.issues() + " issues from Jira. Press Generate.");
+            if (draft.freeText() > 0) {
+                dialogs.show(content, "Import from Jira", draft.freeText() + " of " + draft.issues()
+                        + " issues hold neither a user story nor a \"shall\" sentence. They are free text: "
+                        + "rewrite them, or turn on the LLM normalization.");
+            }
+        }
+        jiraFinished.complete(null);
+    }
+
     private void discard() {
         choices++;
         if (session == null && result == null) return;
@@ -392,6 +508,8 @@ public final class GraphicalInterface implements UserInteraction {
         summary.setText("");
         showCounts(null);
         errors.setRowCount(0);
+        exportedFiles = List.of();
+        attachItem.setEnabled(false);
         tabs.setTitleAt(1, "Error report (0)");
         status.setText("The choices have changed; press Generate again.");
     }
@@ -432,7 +550,7 @@ public final class GraphicalInterface implements UserInteraction {
 
     private void busy(boolean running) {
         for (Component component : new Component[] {generateButton, inputField, directoryField, inputFormat,
-                negative, boundary, normalize, browseInput, browseDirectory, openItem}) {
+                negative, boundary, normalize, browseInput, browseDirectory, openItem, jiraItem}) {
             component.setEnabled(!running);
         }
     }
@@ -496,6 +614,8 @@ public final class GraphicalInterface implements UserInteraction {
         outcome.written().forEach(file -> message.append("  ").append(file.path()).append('\n'));
         outcome.skipped().forEach(path -> message.append("Skipped: ").append(path).append('\n'));
         if (outcome.failure() != null) message.append("INPUT ERROR: ").append(outcome.failure()).append('\n');
+        exportedFiles = outcome.written().stream().map(file -> file.path()).toList();
+        attachItem.setEnabled(!exportedFiles.isEmpty());
         dialogs.show(content, outcome.failure() == null ? "Export completed" : "Export failed", message.toString());
     }
 

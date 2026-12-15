@@ -39,6 +39,11 @@ public class GeneratorSteps {
         generate(name, options.split(" "));
     }
 
+    @When("I generate from {string} with a traceability matrix {string}")
+    public void iGenerateWithAMatrix(String name, String matrix) {
+        generate(name, "--traceability", directory.resolve("out").resolve(matrix).toString());
+    }
+
     private void generate(String name, String... options) {
         List<String> arguments = new ArrayList<>(List.of("generate", directory.resolve(name).toString(), "-o",
                 directory.resolve("out").toString()));

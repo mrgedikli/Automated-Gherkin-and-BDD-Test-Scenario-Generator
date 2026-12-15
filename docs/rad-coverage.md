@@ -73,4 +73,5 @@ How each requirement of RAD Issue 1.1 (Sections 3.2 and 3.3) is covered by the c
 
 - Some method signatures differ from the class diagrams (for example, the control objects also take a logger, and `FeatureAssembler.add` also takes the source requirement so that every user story becomes a feature of its own).
 - All classes and operations of the SDD class diagrams exist. `CommandParser.parse` takes no arguments, because picocli fills the options before it is called.
+- The Jira connection and the traceability matrix are an optional extension outside the RAD; the SDD describes them in section 3.2.8. New classes: package `jira` (`JiraGateway`, `HttpJiraGateway`, `JiraIssue`, `JiraSettings`, `JiraUnavailableException`, `IssueConverter`), `control.JiraControl`, `control.JiraSetup`, `control.JiraConfigurationLoader`, `cli.JiraCommands` and `output.TraceabilityFormatter`. Nothing changes for users who do not use them.
 - The window is opened by the entry point `GherkinGen`, which gives the command line a way to open it; `cli` and `gui` do not depend on each other.
