@@ -50,3 +50,10 @@ java -jar target/gherkingen.jar jira publish SCRUM-5 features/add_items_to_the_c
 ## 5. What is not covered
 Jira Server and Data Center (a personal access token, `jira.flavor=server`), single sign-on, and a company
 proxy. Try them with a test project of the company and report what fails (the message names the cause).
+
+## 6. Record of the test by hand
+| Date | Where | Result |
+| --- | --- | --- |
+| 15 Dec 2026 | Free Jira Cloud site, project SCRUM | Import of 3 issues (story, EARS sentence, free text) worked; scenarios were tagged with the issue keys; the feature files were attached to two issues and Jira accepted the calls. The test token was deleted afterwards. |
+| not yet | Window: Import from Jira and Attach to Jira issue | Only tested against the stand-in Jira; do section 4 once. |
+| not yet | Jira Server / Data Center, company Jira | Not tried. |
