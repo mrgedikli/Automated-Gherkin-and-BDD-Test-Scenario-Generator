@@ -16,6 +16,17 @@ public final class RequirementsFileReader {
     public record RawRequirement(String id, String text, int line, String feature,
                                  InputFormat format, List<SourceLine> criteria) {}
 
+    /**
+     * Splits a requirements file into requirements, each with its line number and, for a user story,
+     * its acceptance criteria. Comments (#) and empty lines are skipped.
+     *
+     * <p>Pre: {@code path} names a .txt or .md file.<br>
+     * Post: the requirements are in file order and none is checked yet; checking is the job of
+     * {@link ValidationControl}.
+     *
+     * @param selectedFormat the format chosen by the user, or null to detect it for each requirement (FR-10, FR-11)
+     * @throws IOException if the file cannot be read or has another extension
+     */
     public List<RawRequirement> read(Path path, InputFormat selectedFormat) throws IOException {
         if (path.getFileName() == null) throw new IOException("expected a file");
         String fileName = path.getFileName().toString();

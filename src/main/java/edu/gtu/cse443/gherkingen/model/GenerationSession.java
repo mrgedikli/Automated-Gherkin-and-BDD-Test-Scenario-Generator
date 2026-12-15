@@ -19,6 +19,9 @@ public class GenerationSession {
         this.inputFile = Objects.requireNonNull(inputFile, "inputFile");
     }
 
+    /**
+     * The requirements file of this run; it never changes.
+     */
     public Path inputFile() {
         return inputFile;
     }
@@ -72,6 +75,14 @@ public class GenerationSession {
         return state;
     }
 
+    /**
+     * Moves the session along the state machine of the RAD (Figure 12).
+     *
+     * <p>Pre: {@link SessionState#canMoveTo} allows the move.<br>
+     * Post: {@link #state()} is {@code target}.
+     *
+     * @throws IllegalStateException if the move is not allowed; the state is then unchanged
+     */
     public void moveTo(SessionState target) {
         if (!state.canMoveTo(target)) {
             throw new IllegalStateException("the session cannot move from " + state + " to " + target);

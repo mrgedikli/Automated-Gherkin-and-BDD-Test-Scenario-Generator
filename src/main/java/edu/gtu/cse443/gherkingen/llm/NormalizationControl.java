@@ -27,7 +27,17 @@ public final class NormalizationControl {
         this.log = log;
     }
 
-    /** Returns the accepted rewrite; otherwise the requirement is invalid and the report says why. */
+    /**
+     * Rewrites a free-text requirement as EARS (UC-9).
+     *
+     * <p>Pre: the requirement is LOADED and free text.<br>
+     * Post: with an accepted rewrite the requirement is TRANSLATED and the result holds the EARS requirement.
+     * Otherwise the result is empty, the requirement is invalid and the report says why. Nothing is sent
+     * unless the user agreed to the use of the LLM Service.
+     *
+     * @return the accepted rewrite, or empty
+     */
+
     public Optional<EarsRequirement> normalize(FreeTextRequirement requirement, ErrorReport report) {
         if (!consented()) {
             return reject(requirement, report, "free text requires LLM normalization",
