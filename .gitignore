@@ -31,3 +31,9 @@ desktop.ini
 # Secrets (the LLM API key is read from an environment variable, NFR-27)
 .env
 *.env
+
+# Settings with a Jira address and an e-mail, and what a run writes next to them
+gherkingen.properties
+jira-requirements.txt
+matrix.md
+/features/
