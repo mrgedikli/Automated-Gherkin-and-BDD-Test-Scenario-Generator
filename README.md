@@ -215,6 +215,19 @@ and the reason when there is none. It answers the question of an audit or a revi
 this requirement?". Like the error report, a preview does not save it and an existing file is replaced
 only after a yes.
 
+## Testing background
+
+The scenario kinds follow well-known test design ideas. Positive and negative scenarios correspond to valid
+and invalid equivalence partitions, and the boundary outlines to boundary value analysis (values below, at
+and above a limit), both black-box techniques of the ISTQB syllabus. The traceability matrix is the
+traceability between requirements (the test basis) and test cases. The Given/When/Then form of the scenarios
+follows Martin Fowler's description; the tests follow his test pyramid (many unit tests, a small Cucumber
+specification on top), and the Jira stand-in of the tests is a fake in his sense of a test double.
+
+- ISTQB, [Certified Tester Foundation Level Syllabus v4.0.1](https://www.istqb.org/wp-content/uploads/2024/11/ISTQB_CTFL_Syllabus_v4.0.1.pdf), and the [Glossary](https://glossary.istqb.org/)
+- M. Fowler, [Given When Then](https://martinfowler.com/bliki/GivenWhenThen.html) and [Specification By Example](https://martinfowler.com/bliki/SpecificationByExample.html)
+- M. Fowler, [Test Pyramid](https://martinfowler.com/bliki/TestPyramid.html) and [Mocks Aren't Stubs](https://martinfowler.com/articles/mocksArentStubs.html)
+
 ## Third-party libraries
 
 | Library | Use | Licence |
