@@ -117,6 +117,18 @@ class HttpLlmServiceGatewayTest {
     }
 
     @Test
+    void theCauseIsExplainedWithoutQuotingTheAnswer() {
+        var denied = assertThrows(LlmUnavailableException.class,
+                () -> gateway("/denied", Duration.ofSeconds(10)).requestEarsRewrite("x"));
+        assertTrue(denied.getMessage().contains("HTTP 401") && denied.getMessage().contains("key was refused"),
+                denied.getMessage());
+        var slow = assertThrows(LlmUnavailableException.class,
+                () -> gateway("/slow", Duration.ofMillis(300)).requestEarsRewrite("x"));
+        assertTrue(slow.getMessage().startsWith("no answer within"), slow.getMessage());
+        assertTrue(!slow.getMessage().contains("secret"));
+    }
+
+    @Test
     void plainHttpIsRefused() {
         LlmSettings settings = new LlmSettings(URI.create("http://localhost/v1"), "m", "KEY", Duration.ofSeconds(1));
         assertThrows(IllegalArgumentException.class, () -> new HttpLlmServiceGateway(settings, "secret"));
