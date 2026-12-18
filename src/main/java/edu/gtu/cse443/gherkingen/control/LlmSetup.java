@@ -21,6 +21,21 @@ public record LlmSetup(Path configurationFile, Path consentMarker, Function<Stri
                 HttpLlmServiceGateway::new);
     }
 
+    /** The settings of the file, or empty if there are none yet or they are wrong. */
+    public java.util.Optional<LlmSettings> currentSettings() {
+        try {
+            return java.util.Optional.of(new ConfigurationLoader().load(configurationFile));
+        } catch (IOException e) {
+            return java.util.Optional.empty();
+        }
+    }
+
+    /** True if the variable holds a key. The key itself is never shown. */
+    public boolean keyIsSet(String variable) {
+        String key = environment.apply(variable);
+        return key != null && !key.isBlank();
+    }
+
     /** Fails before anything is sent when the configuration file or the key is missing. */
     public NormalizationControl normalization(NormalizationDialog dialog, Consumer<String> log) throws IOException {
         LlmSettings settings = new ConfigurationLoader().load(configurationFile);

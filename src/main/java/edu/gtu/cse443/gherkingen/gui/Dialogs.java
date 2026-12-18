@@ -16,6 +16,11 @@ interface Dialogs {
 
     Optional<Path> chooseReportFile(Component parent);
 
+    /** The LLM settings the user wants to keep; empty if the user cancels. */
+    default Optional<LlmChoice> askLlmSettings(Component parent, String endpoint, String model, String keyNote) {
+        return Optional.empty();
+    }
+
     /** The key of the issue that receives the files, for example SHOP-12; empty if the user cancels. */
     default Optional<String> askJiraIssue(Component parent) {
         return Optional.empty();

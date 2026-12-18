@@ -6,10 +6,12 @@ import edu.gtu.cse443.gherkingen.control.GenerationControl;
 import edu.gtu.cse443.gherkingen.control.GenerationResult;
 import edu.gtu.cse443.gherkingen.control.JiraControl;
 import edu.gtu.cse443.gherkingen.control.JiraSetup;
+import edu.gtu.cse443.gherkingen.control.LlmConfigurationWriter;
 import edu.gtu.cse443.gherkingen.control.LlmSetup;
 import edu.gtu.cse443.gherkingen.jira.IssueConverter;
 import edu.gtu.cse443.gherkingen.jira.JiraUnavailableException;
 import edu.gtu.cse443.gherkingen.control.UserInteraction;
+import edu.gtu.cse443.gherkingen.llm.LlmSettings;
 import edu.gtu.cse443.gherkingen.llm.NormalizationControl;
 import edu.gtu.cse443.gherkingen.model.GenerationSession;
 import edu.gtu.cse443.gherkingen.model.InputFormat;
@@ -95,6 +97,7 @@ public final class GraphicalInterface implements UserInteraction {
     final JMenuItem openItem = item("Open...", this::chooseInput);
     final JMenuItem jiraItem = item("Import from Jira...", this::importFromJira);
     final JMenuItem attachItem = item("Attach to Jira issue...", this::attachToJira);
+    final JMenuItem llmItem = item("LLM settings...", this::editLlmSettings);
     /** The files of the last export; empty until something has been written. */
     private List<Path> exportedFiles = List.of();
     /** Where an import is saved; the next run reads it. Tests change it. */
@@ -114,7 +117,8 @@ public final class GraphicalInterface implements UserInteraction {
     final JTextArea summary = new JTextArea();
     final JLabel status = new JLabel("Choose a requirements file and press Generate.");
     final JTabbedPane tabs = new JTabbedPane();
-    private final JLabel[] counts = new JLabel[5];
+    private final StatCard[] counts = new StatCard[5];
+    private final JLabel llmBadge = new JLabel();
     private final JPanel content = new JPanel(new BorderLayout(0, 8));
 
     /** The last run; null when there is none or the choices have changed since. */
@@ -274,6 +278,10 @@ public final class GraphicalInterface implements UserInteraction {
         names.add(title);
         names.add(team);
         header.add(names, BorderLayout.CENTER);
+        llmBadge.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 12));
+        llmBadge.setOpaque(false);
+        header.add(llmBadge, BorderLayout.EAST);
+        refreshLlmBadge();
         return header;
     }
 
@@ -283,17 +291,8 @@ public final class GraphicalInterface implements UserInteraction {
         Color[] colours = {Theme.NAVY_LIGHT, Theme.GREEN, Theme.RED, new Color(0x7A5CC7), new Color(0xB57800)};
         JPanel cards = new JPanel(new GridLayout(1, names.length, 10, 0));
         for (int i = 0; i < names.length; i++) {
-            JPanel card = new JPanel(new GridLayout(2, 1));
-            card.setBackground(colours[i]);
-            card.setBorder(BorderFactory.createEmptyBorder(8, 8, 8, 8));
-            counts[i] = new JLabel("-", SwingConstants.CENTER);
-            counts[i].setFont(new Font(Font.SANS_SERIF, Font.BOLD, 28));
-            counts[i].setForeground(Color.WHITE);
-            JLabel name = new JLabel(names[i], SwingConstants.CENTER);
-            name.setForeground(Color.WHITE);
-            card.add(counts[i]);
-            card.add(name);
-            cards.add(card);
+            counts[i] = new StatCard(names[i], colours[i]);
+            cards.add(counts[i]);
         }
         JPanel tab = new JPanel(new BorderLayout(0, 10));
         tab.setBorder(BorderFactory.createEmptyBorder(10, 0, 0, 0));
@@ -306,7 +305,7 @@ public final class GraphicalInterface implements UserInteraction {
         int[] values = counted == null ? null : new int[] {counted.read(), counted.valid(), counted.invalid(),
                 counted.normalized(), counted.scenarios()};
         for (int i = 0; i < counts.length; i++) {
-            counts[i].setText(values == null ? "-" : String.valueOf(values[i]));
+            counts[i].show(values == null ? "-" : String.valueOf(values[i]));
         }
     }
 
@@ -360,6 +359,7 @@ public final class GraphicalInterface implements UserInteraction {
         file.add(openItem);
         file.add(jiraItem);
         file.add(attachItem);
+        file.add(llmItem);
         file.add(item("Save report...", reportButton::doClick));
         file.add(item("Exit", frame::dispose));
         JMenu generate = new JMenu("Generate");
@@ -423,6 +423,36 @@ public final class GraphicalInterface implements UserInteraction {
                 throw new CompletionException(e);
             }
         }).whenComplete((imported, failure) -> SwingUtilities.invokeLater(() -> jiraImported(imported, failure)));
+    }
+
+    /** The header says whether free text can be normalized: settings read and key present. */
+    private void refreshLlmBadge() {
+        var settings = llm.currentSettings();
+        boolean ready = settings.isPresent() && llm.keyIsSet(settings.get().apiKeyVariable());
+        llmBadge.setText(ready ? "\u25cf  LLM ready \u00b7 " + settings.get().model() : "\u25cb  LLM not set up");
+        llmBadge.setForeground(ready ? new Color(0x5FD3A0) : new Color(255, 255, 255, 160));
+        llmBadge.setToolTipText(ready ? "Free text can be normalized (File > LLM settings...)"
+                : "File > LLM settings... and the key variable are needed to normalize free text");
+    }
+
+    /** Shows the LLM settings of gherkingen.properties and saves a change; the key stays in the environment. */
+    void editLlmSettings() {
+        var current = llm.currentSettings();
+        String variable = current.map(s -> s.apiKeyVariable()).orElse(LlmSettings.DEFAULT_KEY_VARIABLE);
+        String note = "The key is read from the environment variable " + variable + ": "
+                + (llm.keyIsSet(variable) ? "it is set." : "it is NOT set.");
+        String endpoint = current.map(s -> s.endpoint().toString())
+                .orElse("https://api.openai.com/v1/chat/completions");
+        String model = current.map(s -> s.model()).orElse("");
+        dialogs.askLlmSettings(content, endpoint, model, note).ifPresent(choice -> {
+            try {
+                new LlmConfigurationWriter().save(llm.configurationFile(), choice.endpoint(), choice.model());
+                status.setText("LLM settings saved to " + llm.configurationFile() + ".");
+                refreshLlmBadge();
+            } catch (IOException e) {
+                dialogs.show(content, "INPUT ERROR", FileProblems.explain(e));
+            }
+        });
     }
 
     /** Attaches the files of the last export to a Jira issue, after a question, in the background. */

@@ -44,6 +44,8 @@ final class HelpText {
               the token in your Atlassian account under Security > API tokens.
 
             LLM NORMALIZATION OF FREE TEXT (optional)
+            - File > LLM settings... shows and saves the address of the service and the model name in
+              gherkingen.properties. It says whether the key variable is set; the key is never shown.
             - Tick "LLM normalization of free text". It needs llm.endpoint and llm.model in
               gherkingen.properties and the key in GHERKINGEN_LLM_API_KEY. The program asks once before it
               sends anything and shows each rewrite for you to accept or reject.
