@@ -33,7 +33,7 @@ How each requirement of RAD Issue 1.1 (Sections 3.2 and 3.3) is covered by the c
 | FR-59 | Tested with a shorter limit | HttpLlmServiceGateway (30 s) | HttpLlmServiceGatewayTest (with a shorter limit) |
 | NFR-1 | Tested | CommandLineInterface | RequirementsCliTest.helpListsEveryCommandAndOption |
 | NFR-2 | Tested | ValidationError, ErrorReportFormatter | ErrorReportCliTest |
-| NFR-3 | **Not verified** (note 4) | README | Needs a test with a person |
+| NFR-3 | Checked by hand (note 4) | README | Manual |
 | NFR-4 | Tested (note 5) | ResponsePhraser | SentenceHandlingCliTest |
 | NFR-5 | Tested | GraphicalInterface: Browse, Generate, Export | GraphicalInterfaceTest |
 | NFR-6 | Tested | Validation chain | GherkinGenTest |
@@ -55,7 +55,7 @@ How each requirement of RAD Issue 1.1 (Sections 3.2 and 3.3) is covered by the c
 | NFR-27 | Tested | LlmSetup, HttpLlmServiceGateway | LlmCliTest.theKeyNeverAppearsInOutputOrFiles |
 | NFR-28 | Tested | gui package | GraphicalInterfaceTest |
 | NFR-29 | Checked by hand | Shaded JAR, README, samples/ | CI |
-| NFR-30 | Checked by hand | gherkingen gui | Manual |
+| NFR-30 | Checked by hand (note 7) | gherkingen gui on Windows 11 and macOS | Manual |
 | NFR-31 | Checked by hand (note 6) | picocli, Jackson, FlatLaf (Apache 2.0) | - |
 | NFR-32 | Tested | Gateway is created only with --llm | LlmCliTest.withoutTheOptionNothingIsSent |
 | NFR-33 | Tested | ConsentStore, NormalizationControl | LlmCliTest |
@@ -65,9 +65,10 @@ How each requirement of RAD Issue 1.1 (Sections 3.2 and 3.3) is covered by the c
 1. On the command line, running `generate` without `--preview-only` is the confirmation of the export. In the window it is the Export button.
 2. Without a terminal (CI, redirected input) the answer is "no": existing files are kept and listed as skipped.
 3. The LLM path is tested against a stand-in and against a local HTTPS server. It has not been run against a real provider, because no API key is available to the team's tests.
-4. Needs a timed trial with a user who knows EARS and only reads the README.
+4. Timed trial on 18 December 2026: a team member who knows EARS but had not worked on the code built the project and wrote his first feature file from three EARS requirements of his own, reading only the README, in about 4 minutes (limit 10). macOS 27.0.1 (Apple Silicon), Java 27, Maven 3.10.3.
 5. In a compound requirement only the first verb of each response is conjugated.
 6. JUnit and JaCoCo (EPL 2.0) are used to build and test only; they are not part of the JAR.
+7. Checked on macOS 27.0.1 (Apple Silicon) with Java 27 on 18 December 2026: `mvn verify` passes (180 tests), and in the window Generate, the negative and boundary options, the dark theme, the overwrite question and Export work. With Java 27, JaCoCo 0.8.13 prints stack traces ("Unsupported class file major version 71") for JDK classes while the tests run; the build still succeeds.
 
 ## Differences from the SDD
 
