@@ -3,3 +3,4 @@
 *.pdf binary
 *.png binary
 *.jar binary
+manual-tests/input/08-crlf-line-endings.txt -text
