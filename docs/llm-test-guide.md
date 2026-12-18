@@ -57,3 +57,7 @@ Delete the key on the API keys page. Write the result below.
 | 18 Dec 2026 | gpt-6-luna (endpoint /v1/chat/completions) | First run without credit: `HTTP 429 ... no credit left`, explained in the report, key not printed. After credit was added: both free-text lines of `samples/notes.txt` were rewritten as one valid EARS sentence each, accepted, tagged `@llm-normalized`, 2 scenarios written. |
 
 What to watch: the model may add details that are not in the original. "Make the app fast" became "... shall respond within 1 second": the number is the model's guess, not a requirement of the author. This is why every rewrite is shown and has to be accepted; reject or correct such a rewrite. Window and Jira-issue paths are not yet tried with the real service.
+
+## Settings from the window (after PR 25)
+
+`File > LLM settings...` shows the address of the service and the model name of `gherkingen.properties` and saves a change (other lines of the file stay). It says whether the key variable is set, but never shows the key: the key still comes only from the environment variable. The header of the window shows `LLM ready` with the model name when both the settings and the key are present.
