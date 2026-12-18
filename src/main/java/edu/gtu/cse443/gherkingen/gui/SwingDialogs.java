@@ -54,6 +54,23 @@ final class SwingDialogs implements Dialogs {
     }
 
     @Override
+    public Optional<LlmChoice> askLlmSettings(Component parent, String endpoint, String model, String keyNote) {
+        javax.swing.JTextField address = new javax.swing.JTextField(endpoint, 38);
+        javax.swing.JTextField name = new javax.swing.JTextField(model, 38);
+        javax.swing.JLabel note = new javax.swing.JLabel(keyNote);
+        javax.swing.JPanel panel = new javax.swing.JPanel(new java.awt.GridLayout(0, 1, 0, 4));
+        panel.add(new javax.swing.JLabel("Address of the service (https):"));
+        panel.add(address);
+        panel.add(new javax.swing.JLabel("Model name:"));
+        panel.add(name);
+        panel.add(note);
+        int answer = JOptionPane.showConfirmDialog(parent, panel, "LLM settings", JOptionPane.OK_CANCEL_OPTION,
+                JOptionPane.PLAIN_MESSAGE);
+        return answer == JOptionPane.OK_OPTION ? Optional.of(new LlmChoice(address.getText(), name.getText()))
+                : Optional.empty();
+    }
+
+    @Override
     public Optional<String> askJiraIssue(Component parent) {
         Object answer = JOptionPane.showInputDialog(parent, "Issue that receives the files (for example SHOP-12):",
                 "Attach to Jira issue", JOptionPane.QUESTION_MESSAGE, null, null, "");
