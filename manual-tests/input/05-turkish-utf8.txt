@@ -1,0 +1,4 @@
+Feature: Türkçe karakterler
+REQ-1: When the user enters the name "Çağrı Öztürk", the system shall display the message "Hoş geldin, Çağrı Öztürk".
+REQ-2: If the field is empty, then the system shall display the message "Ad boş bırakılamaz".
+REQ-3: When the user selects the language "Türkçe", the system shall display the page in "Türkçe".

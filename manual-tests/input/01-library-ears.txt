@@ -1,0 +1,7 @@
+Feature: Library loans
+REQ-1: When the member scans a book, the system shall register the loan.
+REQ-2: When the member returns a book, the system shall display the message "Book returned".
+REQ-3: While the member has an unpaid fine, when the member scans a book, the system shall reject the loan.
+REQ-4: If the book is already on loan, then the system shall display the message "Book not available".
+REQ-5: Where the library offers e-books, the system shall display the e-book catalogue.
+REQ-6: The system shall display the opening hours.

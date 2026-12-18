@@ -1,0 +1,4 @@
+Feature: Password rules
+REQ-1: If the password is shorter than 8 characters, then the system shall display the message "Password too short".
+REQ-2: If the user enters a wrong password more than 3 times, then the system shall lock the account.
+REQ-3: When the user enters a valid password, the system shall display the dashboard.

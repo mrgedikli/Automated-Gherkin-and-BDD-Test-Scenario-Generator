@@ -1,0 +1,12 @@
+As a customer, I want to add items to the cart, so that I can buy several products in one order.
+Given the product is in stock
+When the customer adds the product to the cart
+Then the cart shows the product
+Given the product is out of stock
+When the customer adds the product to the cart
+Then the system shows the message "Out of stock"
+
+As a librarian, I want to see overdue books, so that I can remind the members.
+Given a book is overdue
+When the librarian opens the overdue list
+Then the list shows the book

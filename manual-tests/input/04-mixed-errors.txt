@@ -1,0 +1,7 @@
+Feature: A file with mistakes
+REQ-1: When the user opens the page, the system shall display the title.
+the page should be nice
+REQ-3: When the user clicks Save, the system shall save the form.
+REQ-3: When the user clicks Save again, the system shall save a copy.
+REQ-5: When the user clicks Delete, the system will delete the item.
+REQ-6: If the file is empty, then the system shall display the message "Empty file".

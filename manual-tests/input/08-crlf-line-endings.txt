@@ -1,0 +1,2 @@
+REQ-1: When the user opens the page, the system shall display the title.
+REQ-2: If the title is missing, then the system shall display the message "No title".
