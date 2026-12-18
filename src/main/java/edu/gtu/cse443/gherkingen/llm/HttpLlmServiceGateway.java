@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.io.IOException;
 import java.net.http.HttpClient;
+import java.net.http.HttpTimeoutException;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.util.Objects;
@@ -46,13 +47,15 @@ public final class HttpLlmServiceGateway implements LlmServiceGateway {
                     .build();
             HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
             if (response.statusCode() != 200) {
-                throw new LlmUnavailableException("HTTP status " + response.statusCode());
+                throw new LlmUnavailableException(explain(response.statusCode()));
             }
             JsonNode content = mapper.readTree(response.body()).at("/choices/0/message/content");
             if (!content.isTextual() || content.asText().isBlank()) {
                 throw new LlmUnavailableException("the answer holds no text");
             }
             return content.asText();
+        } catch (HttpTimeoutException e) {
+            throw new LlmUnavailableException("no answer within " + settings.timeout().toSeconds() + " seconds");
         } catch (IOException e) {
             // The exception class only: a message could quote parts of the request.
             throw new LlmUnavailableException(e.getClass().getSimpleName());
@@ -62,6 +65,22 @@ public final class HttpLlmServiceGateway implements LlmServiceGateway {
             Thread.currentThread().interrupt();
             throw new LlmUnavailableException("interrupted");
         }
+    }
+
+    /**
+     * What a status means for the user. The body of the answer is never quoted: services repeat parts of the
+     * key in it (NFR-27).
+     */
+    private static String explain(int status) {
+        return switch (status) {
+            case 400 -> "HTTP 400: the request was refused; check llm.model";
+            case 401 -> "HTTP 401: the key was refused; check the key and the project it belongs to";
+            case 403 -> "HTTP 403: the key may not use this model";
+            case 404 -> "HTTP 404: the endpoint or the model name was not found; check llm.endpoint and llm.model";
+            case 429 -> "HTTP 429: too many requests or no credit left on the API account";
+            default -> status >= 500 ? "HTTP " + status + ": the service has a problem, try again later"
+                    : "HTTP status " + status;
+        };
     }
 
     private String body(String text) {

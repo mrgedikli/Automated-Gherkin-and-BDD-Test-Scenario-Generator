@@ -50,7 +50,7 @@ public final class NormalizationControl {
         } catch (LlmUnavailableException e) {
             log.accept("no answer for " + requirement.requirementId() + ": " + e.getMessage());
             return reject(requirement, report, "LLM service unavailable",
-                    "Try again later or rewrite the requirement.");
+                    "Try again later or rewrite the requirement (" + e.getMessage() + ").");
         }
         String sentence = unquoted(answer.strip());
         // The answer is untrusted data: one line that passes the same rules as any requirement.
