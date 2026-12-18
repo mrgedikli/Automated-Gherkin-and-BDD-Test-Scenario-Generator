@@ -159,7 +159,8 @@ sent. Without `--llm` nothing leaves the computer.
 A failure is explained without quoting the answer of the service (a wrong key is `HTTP 401`, a wrong model
 name `HTTP 404`, no credit `HTTP 429`, no answer in time says so). The ChatGPT plans do not pay for the API:
 the key comes from platform.openai.com with its own billing. How to test it by hand with OpenAI:
-[docs/llm-test-guide.md](docs/llm-test-guide.md).
+[docs/llm-test-guide.md](docs/llm-test-guide.md). It was tried once on the command line with a real OpenAI model (18 December 2026);
+a model may add details that the author did not write (a number, for example), so read every rewrite before accepting it.
 
 ## Jira connection
 
