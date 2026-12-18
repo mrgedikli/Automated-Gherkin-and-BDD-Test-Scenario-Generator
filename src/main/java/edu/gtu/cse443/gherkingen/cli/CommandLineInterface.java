@@ -138,7 +138,13 @@ public final class CommandLineInterface {
         }
     }
 
-    @Command(name = "generate", description = "Read a requirements file and write scenarios.")
+    @Command(name = "generate", description = "Read a requirements file and write scenarios.",
+            footer = {"",
+                "Streams: the preview, the summary and the error report go to the standard output;",
+                "INPUT ERROR and INTERNAL ERROR go to the standard error, so redirecting the",
+                "standard output to a file does not hide them.",
+                "Exit codes: 0 success, 1 some requirements are invalid (the valid ones are still",
+                "processed), 2 usage or file error."})
     static final class Generate implements Callable<Integer> {
         private final Context context;
         @Spec Model.CommandSpec spec;

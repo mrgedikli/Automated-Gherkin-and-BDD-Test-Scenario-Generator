@@ -28,6 +28,27 @@ class GherkinGenTest {
     }
 
     @Test
+    void theHelpStatesWhereOutputGoesAndTheExitCodes() {
+        assertEquals(0, run("generate", "--help"));
+        String help = out.toString();
+        assertTrue(help.contains("standard output") && help.contains("standard error"), help);
+        assertTrue(help.contains("Exit codes: 0 success, 1 some requirements are invalid"), help);
+    }
+
+    @Test
+    void theStatedStreamsAreTheRealOnes() {
+        // Invalid requirements: the report is on the standard output, the exit code is 1.
+        assertEquals(1, run("generate", "samples/payment.txt", "--preview-only"));
+        assertTrue(out.toString().contains("ERROR REPORT"), out.toString());
+        assertEquals("", err.toString());
+        out.getBuffer().setLength(0);
+        // A missing file: INPUT ERROR on the standard error, nothing on the standard output, exit code 2.
+        assertEquals(2, run("generate", "no-such-file.txt"));
+        assertTrue(err.toString().contains("INPUT ERROR"), err.toString());
+        assertEquals("", out.toString().replaceAll("\\s+", ""));
+    }
+
+    @Test
     void loginMatchesExpectedFileAndCucumberParsesSixScenarios() throws Exception {
         Path directory = temp.resolve("new folder");
         assertEquals(0, run("generate", "samples/login.txt", "--in", "ears", "-o", directory.toString()));
