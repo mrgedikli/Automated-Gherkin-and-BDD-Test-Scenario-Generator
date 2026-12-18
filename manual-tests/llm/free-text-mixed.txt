@@ -1,0 +1,5 @@
+Feature: Free text and valid lines together
+REQ-1: When the user opens the cart, the system shall display the list of products.
+Customers get a receipt by email after paying
+The search should be quick
+REQ-4: If the card is expired, then the system shall reject the payment.

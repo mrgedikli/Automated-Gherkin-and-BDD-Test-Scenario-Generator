@@ -1,0 +1,6 @@
+Feature: Hotel booking
+REQ-1: When the guest books a room, the system shall display the booking number.
+REQ-2: If the guest books more than 5 rooms, then the system shall reject the booking.
+REQ-3: If the stay is longer than 30 nights, then the system shall display the message "Contact the hotel".
+REQ-4: If the guest enters fewer than 1 nights, then the system shall display the message "Minimum one night".
+REQ-5: While the room is occupied, when another guest books it, the system shall reject the booking.
