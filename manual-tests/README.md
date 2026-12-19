@@ -132,7 +132,10 @@ Write your keys here: `SCRUM-1 ... SCRUM-7`.
 | --- | --- | --- | --- |
 | 18 Dec 2026 | program output checked by the author | A3-A17 (file-based results) | expected texts above are the real output |
 | 18 Dec 2026 | author, terminal | L1, L5, L6 (real model `gpt-6-luna`) | 5 valid, 4 normalized; the HACKED sentence was refused; the mixed file sent only the two free lines |
-| not yet | | B, W, T, J, L2-L4 and L7-L11 | |
+| 19 Dec 2026 | two team members, terminal | J with the 27 issues of `jira/issues-bulk.csv` (SCRUM-12 to SCRUM-25): import, generate, publish, 404, not a key | as expected: 14 read, 14 valid, 28 scenarios, 4 boundary outlines; file attached to SCRUM-12 |
+| 19 Dec 2026 | two team members, terminal | L1-L3, L5, L6, L8, L9; Jira free text with `--llm` (SCRUM-30 to SCRUM-38) | as expected; the HACKED line never reached a scenario; wrong key gave HTTP 401 without printing it; no key gave the INPUT ERROR with the variable name. Note: some vague rewrites were accepted by the testers; the program only proposes, the person decides |
+| 19 Dec 2026 | two team members, window | B, W, J9-J10, T (SCRUM-26 to SCRUM-38 in the window) | done by the testers following the steps above |
+| note | | PowerShell shows `T³rke` or `shopÆs` | only the console code page; the files are UTF-8. `[Console]::OutputEncoding = [Text.Encoding]::UTF8` fixes the display |
 
 ## K. After the tests: take the keys away
 
