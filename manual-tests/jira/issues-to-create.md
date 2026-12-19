@@ -38,7 +38,7 @@ Expected (checked on 19 Dec 2026 with the converter and the generator of the pro
 
 | What | Expected |
 | --- | --- |
-| import | `27 issues`: 4 user stories, 19 EARS requirements, 5 free text |
+| import | `27 issues`: 4 user stories, 18 EARS requirements, 6 free text |
 | generate | `28 read \| 21 valid \| 7 invalid \| 0 normalized \| 42 scenarios`; `positive: 21 \| negative: 16 \| boundary outlines: 5` |
 | features | one per epic (Shopping cart, Account and login, Checkout and payment, Shop information), one per story, and `SCRUM requirements` for the bug |
 | boundary outlines | cart limit 10 items, password 8 characters, wrong password 3 times, inactive 15 minutes, 5 units |
