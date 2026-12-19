@@ -55,5 +55,5 @@ proxy. Try them with a test project of the company and report what fails (the me
 | Date | Where | Result |
 | --- | --- | --- |
 | 15 Dec 2026 | Free Jira Cloud site, project SCRUM | Import of 3 issues (story, EARS sentence, free text) worked; scenarios were tagged with the issue keys; the feature files were attached to two issues and Jira accepted the calls. The test token was deleted afterwards. |
-| not yet | Window: Import from Jira and Attach to Jira issue | Only tested against the stand-in Jira; do section 4 once. |
+| 19 Dec 2026 | Same site, 27 issues from `manual-tests/jira/issues-bulk.csv`, command line and window | Import, generate, publish and the error cases as expected (see `manual-tests/README.md`, Record). |
 | not yet | Jira Server / Data Center, company Jira | Not tried. |

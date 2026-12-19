@@ -56,7 +56,7 @@ Delete the key on the API keys page. Write the result below.
 | --- | --- | --- |
 | 18 Dec 2026 | gpt-6-luna (endpoint /v1/chat/completions) | First run without credit: `HTTP 429 ... no credit left`, explained in the report, key not printed. After credit was added: both free-text lines of `samples/notes.txt` were rewritten as one valid EARS sentence each, accepted, tagged `@llm-normalized`, 2 scenarios written. |
 
-What to watch: the model may add details that are not in the original. "Make the app fast" became "... shall respond within 1 second": the number is the model's guess, not a requirement of the author. This is why every rewrite is shown and has to be accepted; reject or correct such a rewrite. Window and Jira-issue paths are not yet tried with the real service.
+What to watch: the model may add details that are not in the original. "Make the app fast" became "... shall respond within 1 second": the number is the model's guess, not a requirement of the author. This is why every rewrite is shown and has to be accepted; reject or correct such a rewrite. On 19 December 2026 the window and the Jira-issue path were tried with the real service as well (see `manual-tests/README.md`, Record).
 
 ## Settings from the window (after PR 25)
 
