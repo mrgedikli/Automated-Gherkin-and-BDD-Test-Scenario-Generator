@@ -36,7 +36,7 @@ works. The emblem's three columns stand for the three of us, the green mark for 
 | # | Deliverable | Location | Status |
 | --- | --- | --- | --- |
 | 1 | Requirements Analysis Document (RAD) | [`docs/deliverable1-rad/`](docs/deliverable1-rad/) | Submitted 30 Oct 2026 (tag `v0.1-rad`); Issue 1.1 revised after the instructor's review, 18 Nov 2026 |
-| 2 | Software Design Document (SDD) | [`docs/deliverable2-sdd/`](docs/deliverable2-sdd/) | In review, due 20 Dec 2026 |
+| 2 | Software Design Document (SDD) | [`docs/deliverable2-sdd/`](docs/deliverable2-sdd/) | Submitted 19 Dec 2026 (tag `v0.2-sdd`) |
 | 3 | Software Test Document (STD) | `docs/` | Planned |
 | 4 | Implementation and presentation | `src/`, `docs/` | Planned |
 
