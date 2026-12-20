@@ -28,7 +28,7 @@ How each requirement of RAD Issue 1.1 (Sections 3.2 and 3.3) is covered by the c
 | FR-48 | Tested (note 2) | ExportControl, UserInteraction | GherkinGenTest, GraphicalInterfaceTest |
 | FR-49, FR-50 | Tested | ExportControl, ExportResult | WriteFailureTest, GherkinGenTest |
 | FR-51, FR-52 | Tested | FormatterFactory and the three formatters | OutputFormatCliTest, FormatterTest |
-| FR-53 | Tested with a stand-in only (note 3) | NormalizationControl, HttpLlmServiceGateway | LlmCliTest, HttpLlmServiceGatewayTest |
+| FR-53 | Tested with a stand-in; checked by hand with a real service (note 3) | NormalizationControl, HttpLlmServiceGateway | LlmCliTest, HttpLlmServiceGatewayTest; manual-tests (L, W) |
 | FR-54 to FR-58 | Tested | NormalizationControl, ScenarioGenerator | LlmCliTest, GraphicalInterfaceTest |
 | FR-59 | Tested with a shorter limit | HttpLlmServiceGateway (30 s) | HttpLlmServiceGatewayTest (with a shorter limit) |
 | NFR-1 | Tested | CommandLineInterface | RequirementsCliTest.helpListsEveryCommandAndOption |
@@ -64,7 +64,7 @@ How each requirement of RAD Issue 1.1 (Sections 3.2 and 3.3) is covered by the c
 
 1. On the command line, running `generate` without `--preview-only` is the confirmation of the export. In the window it is the Export button.
 2. Without a terminal (CI, redirected input) the answer is "no": existing files are kept and listed as skipped.
-3. The LLM path is tested against a stand-in and against a local HTTPS server. It has not been run against a real provider, because no API key is available to the team's tests.
+3. The automated tests use a stand-in and a local HTTPS server, because the tests have no API key. By hand, the path was run against a real provider: on 18 December 2026 on the command line, and on 19 December 2026 on the command line, in the window and with free-text Jira issues (`docs/llm-test-guide.md`, `manual-tests/README.md`, Record). Accepted rewrites were tagged `@llm-normalized`, a wrong key gave HTTP 401 without printing the key, and an injected instruction never reached a scenario.
 4. Timed trial on 18 December 2026: a team member who knows EARS but had not worked on the code built the project and wrote his first feature file from three EARS requirements of his own, reading only the README, in about 4 minutes (limit 10). macOS 27.0.1 (Apple Silicon), Java 27, Maven 3.10.3.
 5. In a compound requirement only the first verb of each response is conjugated.
 6. JUnit and JaCoCo (EPL 2.0) are used to build and test only; they are not part of the JAR.
